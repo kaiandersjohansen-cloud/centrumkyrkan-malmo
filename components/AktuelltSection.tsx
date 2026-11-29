@@ -24,14 +24,6 @@ const SKRIFTEN_DATES = [
 
 const CARDS: Card[] = [
   {
-    key: "advent",
-    image: "/images/adventsgudstjanst-card.jpg",
-    alt: "Adventsgudstjänst söndag 29 november kl 15.30 i Centrumkyrkan Malmö",
-    title: "Adventsgudstjänst – söndag 29 november kl 15:30",
-    description: "Nu börjar det närma sig! Snart tänder vi det första adventsljuset och går in i adventstiden tillsammans. Välkommen till en stämningsfull gudstjänst med musik, ljus och hopp – nya och välkända adventssånger, barnkör och ett hoppfullt budskap inför julen. Kom gärna tidigare, vi har glöggmingel från kl 15:15, och efteråt bjuder vi på adventsfika. Bjud gärna med en vän!",
-    expires: new Date("2026-11-30T00:00:00+01:00"),
-  },
-  {
     key: "jul-luciafest",
     image: "/images/jul-luciafest-card.jpg",
     alt: "Jul & Luciafest söndag 13 december kl. 14–17",
@@ -39,6 +31,14 @@ const CARDS: Card[] = [
     description: "Välkommen till en härlig eftermiddag för hela familjen! Vi firar jul och lucia tillsammans med luciasång, julfika och gemenskap. Plats: Mariaskolan, Stensjögatan 2. Bjud gärna med vänner och grannar!",
     cta: { label: "Anmäl dig här", href: "https://forms.gle/Uujvoiz9nzQFkL9YA", external: true },
     expires: new Date("2026-12-14T00:00:00+01:00"),
+  },
+  {
+    key: "advent",
+    image: "/images/adventsgudstjanst-card.jpg",
+    alt: "Adventsgudstjänst söndag 29 november kl 15.30 i Centrumkyrkan Malmö",
+    title: "Adventsgudstjänst – söndag 29 november kl 15:30",
+    description: "Nu börjar det närma sig! Snart tänder vi det första adventsljuset och går in i adventstiden tillsammans. Välkommen till en stämningsfull gudstjänst med musik, ljus och hopp – nya och välkända adventssånger, barnkör och ett hoppfullt budskap inför julen. Kom gärna tidigare, vi har glöggmingel från kl 15:15, och efteråt bjuder vi på adventsfika. Bjud gärna med en vän!",
+    expires: new Date("2026-11-30T00:00:00+01:00"),
   },
   {
     key: "bibelvers",
