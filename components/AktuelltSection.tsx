@@ -37,7 +37,7 @@ const CARDS: Card[] = [
     alt: "Jul & Luciafest söndag 13 december kl. 14–17",
     title: "Jul & Luciafest – söndag 13 december kl 14–17",
     description: "Välkommen till en härlig eftermiddag för hela familjen! Vi firar jul och lucia tillsammans med luciasång, julfika och gemenskap. Plats: Mariaskolan, Stensjögatan 2. Bjud gärna med vänner och grannar!",
-    cta: { badge: "Anmälan öppnar snart", muted: true },
+    cta: { label: "Anmäl dig här", href: "https://forms.gle/Uujvoiz9nzQFkL9YA", external: true },
     expires: new Date("2026-12-14T00:00:00+01:00"),
   },
   {
