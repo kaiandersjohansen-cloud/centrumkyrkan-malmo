@@ -36,7 +36,7 @@ const CARDS: Card[] = [
     key: "unite-syd",
     image: "/images/unite-syd-card.jpg",
     alt: "UNITE – Your Kingdom Come, 29 december–1 januari. Ungdomar tillsammans på festivalen.",
-    title: "UNITE Syd i Malmö – 29 december–1 januari",
+    title: "UNITE Syd – nyårsfestival i Malmö",
     description: "Fira in det nya året på UNITE! En festival för unga på fem orter i Sverige – och UNITE Syd hålls här i Malmö! Årets tema är ”Your Kingdom Come” – Låt ditt rike komma. Häng med och bjud gärna med en kompis!",
     cta: { label: "Läs mer och anmäl dig", href: "https://theunitefestival.com/syd/", external: true },
     expires: new Date("2027-01-02T00:00:00+01:00"),
