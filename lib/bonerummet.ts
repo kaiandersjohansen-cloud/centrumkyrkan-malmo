@@ -61,6 +61,7 @@ export interface Feedback {
 // Ett ämne med "till" visas bara fram till och med det datumet (svensk tid).
 export const FASTA_BONEAMNEN: { text: string; till?: string }[] = [
   { text: "Be för adventsgudstjänsten", till: "2026-11-29" },
+  { text: "Be för nyårsfestivalen UNITE Syd i Malmö", till: "2027-01-01" },
   { text: "Be för våra evangelister Nipen och Jibon i Bangladesh" },
   { text: "Be för barn och unga i församlingen" },
 ];
