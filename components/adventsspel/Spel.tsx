@@ -27,7 +27,7 @@ const VANTA_SEK = 3; // så länge Jesus väntar in en efteråt
 
 // Extra startpunkt nära slutet (inte ett femte ljus).
 const STJARNAN_STEG = 7000;
-const STILLA_START_STEG = 200; // inga hinder de första stegen när man börjar från början
+const STILLA_START_STEG = 100; // inga hinder de första stegen när man börjar från början
 
 const LJUS = [
   { steg: 1500, namn: "Hoppets ljus" },
@@ -455,6 +455,8 @@ export default function Spel() {
         t.kyrkor.some((k) => !k.besokt && !k.missad) ||
         t.gavor.some((g) => g.typ === "sabbat" || g.typ === "fasta");
       if (t.nastaTiggare <= t.W && !narMalet && specialPagar) t.nastaTiggare += 80;
+      // Personen vid vägen dyker upp först efter första ljuset.
+      if (t.nastaTiggare <= t.W && !narMalet && steg(t.dist) < LJUS[0].steg) t.nastaTiggare += 80;
       if (t.nastaTiggare <= t.W && !narMalet) {
         if (t.hinder.every((h) => h.x < t.W - 200) && t.gavor.every((g) => g.x < t.W - 120)) {
           t.tiggare.push({ x: t.W + 30, hjalpt: false });
@@ -502,9 +504,10 @@ export default function Spel() {
         if (!nara && !narMalet) {
           const r = Math.random();
           const sg = steg(t.dist);
-          // Ungefär 12 % sabbat, 12 % fasta och resten Bibeln och bönen (38 % var).
+          // Fasta kommer efter andra ljuset och sabbat efter tredje (ungefär 12 % var),
+          // resten är Bibeln och bönen.
           const typ: Gava["typ"] =
-            !specialPagar && sg > 300 && r < 0.12 ? "sabbat" : !specialPagar && sg > 600 && r < 0.24 ? "fasta" : r < 0.62 ? "bibel" : "bon";
+            !specialPagar && sg >= LJUS[2].steg && r < 0.12 ? "sabbat" : !specialPagar && sg >= LJUS[1].steg && r < 0.24 ? "fasta" : r < 0.62 ? "bibel" : "bon";
           t.gavor.push({ typ, x: t.W + 20, y: Math.random() < 0.45 ? MARK - 118 : MARK - 28 });
         }
         t.nastaGava = t.W + (2.8 + Math.random() * 2.4) * t.fart;
