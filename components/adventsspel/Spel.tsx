@@ -75,6 +75,8 @@ type Tillstand = {
   tiggare: Tiggare[];
   nastaTiggare: number;
   visatTips: boolean;
+  stenNr: number; // orden på stenar och moln kommer i tur och ordning
+  molnNr: number;
   fastaTill: number;
   lugn: number; // 1 = vanlig fart, lägre under sabbaten
   tid: number;
@@ -114,6 +116,8 @@ function nyttTillstand(W: number): Tillstand {
     tiggare: [],
     nastaTiggare: W + 9000,
     visatTips: false,
+    stenNr: 0,
+    molnNr: 0,
     fastaTill: 0,
     lugn: 1,
     tid: 0,
@@ -384,12 +388,12 @@ export default function Spel() {
       if (t.nastaHinder <= t.W) {
         if (!narMalet && t.tid > t.sabbatTill) {
           const moln = steg(t.dist) > 150 && Math.random() < 0.25 + 0.25 * p;
-          if (moln) t.hinder.push({ typ: "moln", x: t.W + 20, w: 80, h: 36, ord: slump(MOLN) });
+          if (moln) t.hinder.push({ typ: "moln", x: t.W + 20, w: 80, h: 36, ord: MOLN[t.molnNr++ % MOLN.length] });
           else {
             // Längre fram kommer stora stenar som kräver ett välplanerat hopp.
             const stor = p > 0.3 && Math.random() < 0.35 * p;
             const w = stor ? 66 + Math.random() * 20 : 30 + Math.random() * 18;
-            t.hinder.push({ typ: "sten", x: t.W + 20, w, h: (stor ? 30 : 24) + Math.random() * 16, ord: slump(STENAR) });
+            t.hinder.push({ typ: "sten", x: t.W + 20, w, h: (stor ? 30 : 24) + Math.random() * 16, ord: STENAR[t.stenNr++ % STENAR.length] });
           }
         }
         t.nastaHinder = t.W + 150 + (0.9 - 0.35 * p + Math.random() * (0.9 - 0.4 * p)) * t.fart;
