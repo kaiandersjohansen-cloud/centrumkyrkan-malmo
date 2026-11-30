@@ -979,7 +979,7 @@ export default function Spel() {
               Gå vägen igen
             </button>
             <div style={{ marginTop: 12 }}>
-              <Dela ljus knappText="Dela att du kom fram" text={`Jag följde Jesus hela vägen fram till stallet – ${resultat.steg} steg! ⭐ Klarar du det också?`} />
+              <Dela ljus knappText="Dela att du kom fram" bild={{ steg: resultat.steg, framme: true }} text={`Jag följde Jesus hela vägen fram till stallet – ${resultat.steg} steg! ⭐ Klarar du det också?`} />
             </div>
           </div>
         )}
@@ -1014,6 +1014,7 @@ export default function Spel() {
               <Dela
                 ljus
                 knappText="Dela ditt resultat"
+                bild={{ steg: resultat.steg, ljus: resultat.ljus }}
                 text={`Jag följde Jesus ${resultat.steg} steg och tände ${resultat.ljus} av 4 adventsljus i adventsspelet Följ Jesus! 🌟 Klarar du hela vägen till stallet?`}
               />
             </div>
