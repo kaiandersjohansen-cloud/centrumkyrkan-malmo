@@ -268,6 +268,15 @@ export default function Spel() {
       t.nastaTiggare -= dx;
 
       // Ibland sitter någon vid vägen som behöver hjälp. Vägen hålls fri runt omkring.
+      // Sabbat, fasta och att stanna och hjälpa ska aldrig överlappa: inget nytt
+      // av dem dyker upp medan något av dem pågår eller redan syns på vägen.
+      const specialPagar =
+        t.tid < t.sabbatTill ||
+        t.tid < t.fastaTill ||
+        t.tid < t.vantaTill ||
+        t.tiggare.some((tg) => !tg.hjalpt) ||
+        t.gavor.some((g) => g.typ === "sabbat" || g.typ === "fasta");
+      if (t.nastaTiggare <= t.W && !narMalet && specialPagar) t.nastaTiggare += 80;
       if (t.nastaTiggare <= t.W && !narMalet) {
         if (t.hinder.every((h) => h.x < t.W - 200) && t.gavor.every((g) => g.x < t.W - 120)) {
           t.tiggare.push({ x: t.W + 30, hjalpt: false });
@@ -301,7 +310,7 @@ export default function Spel() {
         if (!nara && !narMalet) {
           const r = Math.random();
           const sg = steg(t.dist);
-          const typ: Gava["typ"] = sg > 500 && r < 0.1 ? "sabbat" : sg > 1000 && r < 0.2 ? "fasta" : r < 0.6 ? "bibel" : "bon";
+          const typ: Gava["typ"] = !specialPagar && sg > 500 && r < 0.1 ? "sabbat" : !specialPagar && sg > 1000 && r < 0.2 ? "fasta" : r < 0.6 ? "bibel" : "bon";
           t.gavor.push({ typ, x: t.W + 20, y: Math.random() < 0.45 ? MARK - 118 : MARK - 28 });
         }
         t.nastaGava = t.W + (3.0 + Math.random() * 2.6) * (1 + 0.25 * p) * t.fart;
