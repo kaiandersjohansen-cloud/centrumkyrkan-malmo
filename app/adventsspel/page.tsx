@@ -61,6 +61,9 @@ export default function AdventsspelPage() {
               <strong style={{ color: text }}>Stanna och hjälp</strong> 🤲 den som sitter vid vägen genom att ducka. Då väntar Jesus in dig, så att du kommer i kapp.
             </li>
             <li>
+              <strong style={{ color: text }}>Längs vägen</strong> möter du herdarna 🐑 (hoppa över fåren), ett mörkt stycke där en lykta 🏮 lyser upp vägen, änglarna 👼 (hoppa upp till ängeln för lovsång och ny kraft) och en vän 👋 som du kan bjuda med genom att hoppa – då räcker kraften längre.
+            </li>
+            <li>
               <strong style={{ color: text }}>Julgudstjänst</strong> ⛪ – efter fjärde ljuset kommer en kyrka. Hoppa när du är där, så fylls all kraft på och du går nära Jesus resten av vägen. Missar du den kommer en till.
             </li>
             <li>

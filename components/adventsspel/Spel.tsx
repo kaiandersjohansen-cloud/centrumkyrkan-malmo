@@ -54,10 +54,19 @@ const BONER = [
   { text: "Herren är nära alla som ropar till honom.", ref: "Ps 145:18" },
 ];
 
-type Hinder = { typ: "sten" | "moln"; x: number; w: number; h: number; ord: string; tips?: string };
-type Gava = { typ: "bibel" | "bon" | "sabbat" | "fasta"; x: number; y: number };
+type Hinder = { typ: "sten" | "moln" | "far"; x: number; w: number; h: number; ord: string; tips?: string };
 
-const GAVA_EMOJI: Record<Gava["typ"], string> = { bibel: "📖", bon: "🙏", sabbat: "🛌", fasta: "🍽️" };
+// Moment längs vägen (steg där de dyker upp).
+const HERDAR_STEG = 750; // herdarna och fåren
+const MORKER_STEG = 2200; // ljus i mörkret (mellan ljus 1 och 2)
+const ANGLAR_STEG = 3700; // änglarna (mellan ljus 2 och 3)
+const VAN_STEG = 5200; // bjud med en vän (mellan ljus 3 och 4)
+const MORKER_SEK = 11;
+const LOVSANG_SEK = 6;
+type Figur = { x: number; klar: boolean };
+type Gava = { typ: "bibel" | "bon" | "sabbat" | "fasta" | "lykta"; x: number; y: number };
+
+const GAVA_EMOJI: Record<Gava["typ"], string> = { bibel: "📖", bon: "🙏", sabbat: "🛌", fasta: "🍽️", lykta: "🏮" };
 type Stjarna = { x: number; y: number; r: number; fas: number };
 type Tiggare = { x: number; hjalpt: boolean };
 type Kyrka = { x: number; besokt: boolean; missad: boolean };
@@ -82,6 +91,19 @@ type Tillstand = {
   handledning: number; // 2 = visa "Hoppa!", 1 = visa "Ducka!", 0 = klart
   stjarnanPasserad: boolean;
   latt: boolean; // "Lätt väg": 80 % fart och halva kraftförlusten
+  // Momenten längs vägen: 0 = inte än, 1 = pågår, 2 = klart
+  herdar: number;
+  herde: Figur | null;
+  farTraffade: number;
+  morker: number;
+  morkerTill: number;
+  morkerNiva: number;
+  anglar: number;
+  angel: Figur | null;
+  lovsangTill: number;
+  van: number;
+  vanFigur: Figur | null;
+  vanMed: boolean;
   skadadTill: number;
   sabbatTill: number;
   tjanaTill: number;
@@ -132,6 +154,18 @@ function nyttTillstand(W: number): Tillstand {
     handledning: 0,
     stjarnanPasserad: false,
     latt: false,
+    herdar: 0,
+    herde: null,
+    farTraffade: 0,
+    morker: 0,
+    morkerTill: 0,
+    morkerNiva: 0,
+    anglar: 0,
+    angel: null,
+    lovsangTill: 0,
+    van: 0,
+    vanFigur: null,
+    vanMed: false,
     skadadTill: 0,
     sabbatTill: 0,
     tjanaTill: 0,
@@ -236,7 +270,13 @@ export default function Spel() {
     } catch {}
   }, []);
 
+  const aktuelltMeddelande = useRef<{ typ: Meddelande["typ"]; till: number } | null>(null);
   const visa = useCallback((m: Meddelande, ms = 2600) => {
+    // Ett vanligt bibelord eller en bön skriver inte över ett viktigare meddelande som visas.
+    const nu = Date.now();
+    const akt = aktuelltMeddelande.current;
+    if (m.typ === "kraft" && akt && akt.typ !== "kraft" && akt.typ !== "aj" && nu < akt.till - 1200) return;
+    aktuelltMeddelande.current = { typ: m.typ, till: nu + ms };
     setMeddelande(m);
     if (meddelandeTimer.current) clearTimeout(meddelandeTimer.current);
     meddelandeTimer.current = setTimeout(() => setMeddelande(null), ms);
@@ -256,6 +296,12 @@ export default function Spel() {
       ny.stjarnanPasserad = stjarnan;
       // Från stjärnan återstår bara den andra kyrkan.
       if (stjarnan) ny.kyrkaNr = 1;
+      // Moment som ligger före startpunkten räknas som passerade.
+      const start = steg(ny.dist);
+      if (start >= HERDAR_STEG) ny.herdar = 2;
+      if (start >= MORKER_STEG) ny.morker = 2;
+      if (start >= ANGLAR_STEG) ny.anglar = 2;
+      if (start >= VAN_STEG) ny.van = 2;
       ny.visatTips = true;
       ny.nastaTiggare = ny.W + 2500;
       ny.nastaHinder = ny.W + 120;
@@ -415,7 +461,8 @@ export default function Spel() {
       // julgudstjänsten blir det en lugn stund när man kommer nära Jesus.
       const kyrkaSyns = t.kyrkor.some((k) => !k.besokt && !k.missad && k.x < t.W - 20);
       const fest = t.tid < t.festTill;
-      const lugnMal = tjanar ? 0 : fest ? 0.3 : kyrkaSyns ? 0.45 : t.tid < t.sabbatTill ? 0.55 : 1;
+      const lovsang = t.tid < t.lovsangTill;
+      const lugnMal = tjanar ? 0 : fest ? 0.3 : kyrkaSyns ? 0.45 : t.tid < t.sabbatTill ? 0.55 : lovsang ? 0.7 : t.morker === 1 ? 0.85 : 1;
       t.lugn += (lugnMal - t.lugn) * Math.min(1, dt * (tjanar ? 7 : 2.5));
       t.fart = (240 + 250 * Math.pow(p, 0.8)) * t.lugn * (t.latt ? 0.8 : 1);
       const dx = t.fart * dt;
@@ -429,10 +476,16 @@ export default function Spel() {
       if (t.py === 0) t.vy = 0;
 
       // Kraften tar långsamt slut, och fortare ju längre man kommer.
-      if (t.tid > t.sabbatTill && !tjanar && !fest) t.kraft = Math.max(0, t.kraft - (1.8 + 1.0 * p) * (t.latt ? 0.5 : 1) * dt);
+      if (t.tid > t.sabbatTill && !tjanar && !fest) t.kraft = Math.max(0, t.kraft - (1.8 + 1.0 * p) * (t.latt ? 0.5 : 1) * (t.vanMed ? 0.8 : 1) * dt);
 
       // Nya hinder och gåvor.
       for (const h of t.hinder) h.x -= dx;
+      if (t.herde) t.herde.x -= dx;
+      if (t.angel) t.angel.x -= dx;
+      if (t.vanFigur) t.vanFigur.x -= dx;
+      if (t.herde && t.herde.x < -120) t.herde = null;
+      if (t.angel && t.angel.x < -60) t.angel = null;
+      if (t.vanFigur && t.vanFigur.x < -60) t.vanFigur = null;
       for (const g of t.gavor) g.x -= dx;
       t.hinder = t.hinder.filter((h) => h.x + h.w > -40);
       t.gavor = t.gavor.filter((g) => g.x > -40);
@@ -453,7 +506,12 @@ export default function Spel() {
         t.tid < t.vantaTill ||
         t.tiggare.some((tg) => !tg.hjalpt) ||
         t.kyrkor.some((k) => !k.besokt && !k.missad) ||
-        t.gavor.some((g) => g.typ === "sabbat" || g.typ === "fasta");
+        t.gavor.some((g) => g.typ === "sabbat" || g.typ === "fasta" || g.typ === "lykta") ||
+        t.herdar === 1 ||
+        t.morker === 1 ||
+        t.anglar === 1 ||
+        t.van === 1 ||
+        t.tid < t.lovsangTill;
       if (t.nastaTiggare <= t.W && !narMalet && specialPagar) t.nastaTiggare += 80;
       // Personen vid vägen dyker upp först efter första ljuset.
       if (t.nastaTiggare <= t.W && !narMalet && steg(t.dist) < LJUS[0].steg) t.nastaTiggare += 80;
@@ -465,6 +523,52 @@ export default function Spel() {
           t.nastaTiggare = t.W + (16 + Math.random() * 12) * t.fart;
         } else t.nastaTiggare += 80;
       }
+      // Momenten längs vägen dyker upp när vägen är fri och inget annat pågår.
+      const vagFri = () =>
+        t.hinder.every((h) => h.x < t.W - 220) &&
+        t.gavor.every((g) => g.x < t.W - 140) &&
+        t.tiggare.every((tg) => tg.hjalpt || tg.x < t.W - 260) &&
+        t.kyrkor.every((k) => k.besokt || k.missad) &&
+        t.tid > t.sabbatTill &&
+        t.tid > t.fastaTill &&
+        t.tid > t.vantaTill;
+      const sg0 = steg(t.dist);
+      if (!narMalet) {
+        if (t.herdar === 0 && sg0 >= HERDAR_STEG && vagFri()) {
+          // Herden står vid vägen och tre får springer över den.
+          t.herdar = 1;
+          t.farTraffade = 0;
+          t.herde = { x: t.W + 30, klar: false };
+          for (let i = 0; i < 3; i++) t.hinder.push({ typ: "far", x: t.W + 150 + i * (0.85 * t.fart + 40), w: 34, h: 26, ord: "Får" });
+          t.nastaHinder = t.W + 150 + 3 * (0.85 * t.fart + 40) + 200;
+          t.nastaGava = Math.max(t.nastaGava, t.nastaHinder);
+          visa({ text: "Herdarna är ute med sina får.", ref: "Hoppa över fåren!", typ: "kraft" }, 2600);
+        } else if (t.morker === 0 && sg0 >= MORKER_STEG && vagFri()) {
+          // Det blir mörkt en stund – en lykta lyser upp vägen igen.
+          t.morker = 1;
+          t.morkerTill = t.tid + MORKER_SEK;
+          t.gavor.push({ typ: "lykta", x: t.W + 0.9 * t.fart + 120, y: MARK - 28 });
+          t.nastaGava = Math.max(t.nastaGava, t.W + 3 * t.fart);
+          visa({ text: "Det blir mörkt på vägen …", ref: "Leta efter lyktan 🏮", typ: "kraft" }, 2600);
+        } else if (t.anglar === 0 && sg0 >= ANGLAR_STEG && vagFri()) {
+          t.anglar = 1;
+          t.angel = { x: t.W + 60, klar: false };
+          t.nastaHinder = Math.max(t.nastaHinder, t.W + 60 + 260);
+          t.nastaGava = Math.max(t.nastaGava, t.W + 60 + 260);
+        } else if (t.van === 0 && sg0 >= VAN_STEG && vagFri()) {
+          t.van = 1;
+          t.vanFigur = { x: t.W + 40, klar: false };
+          t.nastaHinder = Math.max(t.nastaHinder, t.W + 40 + 240);
+          t.nastaGava = Math.max(t.nastaGava, t.W + 40 + 240);
+        }
+      }
+      // Mörkret tonar in och ut.
+      if (t.morker === 1 && t.tid > t.morkerTill) {
+        t.morker = 2;
+        t.gavor = t.gavor.filter((g) => g.typ !== "lykta");
+      }
+      t.morkerNiva += ((t.morker === 1 ? 0.8 : 0) - t.morkerNiva) * Math.min(1, dt * 2);
+
       // Kyrkan efter fjärde ljuset: vägen hålls fri runt omkring.
       if (!t.naraJesus && t.kyrkaNr < KYRKA_STEG.length && steg(t.dist) >= KYRKA_STEG[t.kyrkaNr] && !narMalet) {
         const fritt = t.hinder.every((h) => h.x < t.W - 220) && t.gavor.every((g) => g.x < t.W - 140) && t.tiggare.every((tg) => tg.hjalpt || tg.x < t.W - 260);
@@ -554,11 +658,19 @@ export default function Spel() {
       const hoger = t.px + 12;
       if (t.tid > t.skadadTill && t.tid > t.fastaTill) {
         for (const h of t.hinder) {
-          const hTopp = h.typ === "sten" ? MARK - h.h : MARK - 50 - h.h;
-          const hBotten = h.typ === "sten" ? MARK : MARK - 50;
+          const pamark = h.typ !== "moln";
+          const hTopp = pamark ? MARK - h.h : MARK - 50 - h.h;
+          const hBotten = pamark ? MARK : MARK - 50;
           // Molnen har större marginal i sidled, så att en sen duckning ändå klarar sig.
           const marg = h.typ === "moln" ? 14 : 4;
           if (hoger > h.x + marg && vanster < h.x + h.w - marg && botten > hTopp + 3 && topp < hBotten - 3) {
+            if (h.typ === "far") {
+              // Fåren tar ingen kraft – det blir bara ett "Bää!".
+              t.farTraffade += 1;
+              t.skadadTill = t.tid + 0.5;
+              visa({ text: "Bää! Du knuffade till ett får.", ref: "Hoppa över fåren!", typ: "kraft" }, 1600);
+              break;
+            }
             t.kraft = Math.max(0, t.kraft - (26 + 6 * p));
             t.skadadTill = t.tid + 1.2;
             visa({ text: h.typ === "sten" ? `Du snubblade på ${h.ord.toLowerCase()}.` : `${h.ord} tog kraft.`, ref: "Hämta ny kraft i Bibeln och bönen!", typ: "aj" }, 2200);
@@ -572,6 +684,10 @@ export default function Spel() {
             t.kraft = Math.min(100, t.kraft + 48);
             t.sabbatTill = t.tid + SABBAT_SEK;
             visa({ text: "Sabbat – dubbel kraft och en stunds vila.", ref: "”Var stilla och besinna att jag är Gud.” Ps 46:11", typ: "sabbat" }, 3600);
+          } else if (g.typ === "lykta") {
+            t.morkerTill = Math.min(t.morkerTill, t.tid + 0.3);
+            t.kraft = Math.min(100, t.kraft + 15);
+            visa({ text: "Lyktan lyser upp vägen!", ref: "”Ditt ord är en lykta för min fot och ett ljus på min stig.” Ps 119:105", typ: "ljus" }, 3600);
           } else if (g.typ === "fasta") {
             t.fastaTill = t.tid + FASTA_SEK;
             visa({ text: "Fasta – inget kan stoppa dig en stund!", ref: "”Människan ska inte leva bara av bröd.” Matt 4:4", typ: "fasta" }, 3600);
@@ -584,6 +700,45 @@ export default function Spel() {
         }
         return true;
       });
+
+      // Herdarna: när alla får har passerat.
+      if (t.herdar === 1 && !t.hinder.some((h) => h.typ === "far")) {
+        t.herdar = 2;
+        if (t.farTraffade === 0) {
+          t.kraft = Math.min(100, t.kraft + 20);
+          visa({ text: "Snyggt hoppat! Herdarna skyndar till Betlehem.", ref: "”Kom, så går vi till Betlehem och ser det som har hänt.” Luk 2:15", typ: "ljus" }, 3600);
+        } else {
+          visa({ text: "Herdarna skyndar vidare till Betlehem.", ref: "”Kom, så går vi till Betlehem och ser det som har hänt.” Luk 2:15", typ: "kraft" }, 3200);
+        }
+      }
+      // Änglarna: hoppa upp till ängeln.
+      if (t.angel && !t.angel.klar) {
+        const ay = MARK - 130;
+        if (Math.abs(t.angel.x - t.px) < 30 && topp < ay + 26) {
+          t.angel.klar = true;
+          t.anglar = 2;
+          t.lovsangTill = t.tid + LOVSANG_SEK;
+          t.kraft = Math.min(100, t.kraft + 40);
+          visa({ text: "Änglarna sjunger – lovsång och ny kraft!", ref: "”Och plötsligt var ängeln omgiven av en stor himmelsk här som prisade Gud.” Luk 2:13", typ: "sabbat" }, 4200);
+        } else if (t.angel.x < t.px - 40) {
+          t.angel.klar = true;
+          t.anglar = 2;
+        }
+      }
+      // Bjud med en vän: hoppa vid vännen.
+      if (t.vanFigur && !t.vanFigur.klar) {
+        if (Math.abs(t.vanFigur.x - t.px) < 40 && t.py > 30) {
+          t.vanFigur.klar = true;
+          t.vanFigur = null;
+          t.van = 2;
+          t.vanMed = true;
+          visa({ text: "Din vän följer med! Tillsammans räcker kraften längre.", ref: "”Kom och se!” Joh 1:46", typ: "tjana" }, 3800);
+        } else if (t.vanFigur.x < t.px - 50) {
+          t.vanFigur.klar = true;
+          t.van = 2;
+          visa({ text: "Din vän stod kvar vid vägen.", ref: "Bjud gärna med någon nästa gång!", typ: "kraft" }, 2600);
+        }
+      }
 
       // Adventsljusen tänds längs vägen.
       const nu = steg(t.dist);
@@ -814,6 +969,84 @@ export default function Spel() {
         etikett(k.besokt ? "🎶 God jul!" : "⛪ Hoppa för julgudstjänst", x + 60, b - 192);
       }
 
+      // Herden med sin stav.
+      if (t.herde) {
+        const x = t.herde.x;
+        ctx!.fillStyle = "#7d6a4f";
+        ctx!.beginPath();
+        ctx!.moveTo(x - 11, MARK - 54);
+        ctx!.lineTo(x + 11, MARK - 54);
+        ctx!.lineTo(x + 15, MARK - 2);
+        ctx!.lineTo(x - 15, MARK - 2);
+        ctx!.closePath();
+        ctx!.fill();
+        ctx!.fillStyle = "#c9935f";
+        ctx!.beginPath();
+        ctx!.arc(x, MARK - 62, 8, 0, Math.PI * 2);
+        ctx!.fill();
+        ctx!.fillStyle = "#d8cfa8";
+        ctx!.beginPath();
+        ctx!.arc(x, MARK - 64, 9, Math.PI, Math.PI * 2);
+        ctx!.fill();
+        ctx!.fillRect(x - 9, MARK - 64, 4, 14);
+        ctx!.strokeStyle = "#5b4630";
+        ctx!.lineWidth = 3;
+        ctx!.beginPath();
+        ctx!.moveTo(x + 20, MARK);
+        ctx!.lineTo(x + 20, MARK - 78);
+        ctx!.arc(x + 14, MARK - 78, 6, 0, Math.PI, true);
+        ctx!.stroke();
+        ctx!.textAlign = "center";
+        ctx!.textBaseline = "middle";
+        etikett("🐑 Herdarna", x, MARK - 98);
+      }
+
+      // Ängeln på himlen.
+      if (t.angel && !t.angel.klar) {
+        const x = t.angel.x;
+        const y = MARK - 130 + Math.sin(t.tid * 3) * 4;
+        const sken = ctx!.createRadialGradient(x, y, 2, x, y, 46);
+        sken.addColorStop(0, "rgba(255,248,215,0.8)");
+        sken.addColorStop(1, "rgba(255,248,215,0)");
+        ctx!.fillStyle = sken;
+        ctx!.fillRect(x - 46, y - 46, 92, 92);
+        ctx!.font = "30px system-ui, sans-serif";
+        ctx!.textAlign = "center";
+        ctx!.textBaseline = "middle";
+        ctx!.fillText("👼", x, y);
+        etikett("Hoppa till ängeln", x, y - 34);
+      }
+
+      // Vännen som står vid vägen.
+      if (t.vanFigur && !t.vanFigur.klar) {
+        const x = t.vanFigur.x;
+        ctx!.fillStyle = "#3f7a5a";
+        ctx!.beginPath();
+        ctx!.moveTo(x - 9, MARK - 52);
+        ctx!.lineTo(x + 9, MARK - 52);
+        ctx!.lineTo(x + 13, MARK - 4);
+        ctx!.lineTo(x - 13, MARK - 4);
+        ctx!.closePath();
+        ctx!.fill();
+        ctx!.fillStyle = "#b9845a";
+        ctx!.beginPath();
+        ctx!.arc(x, MARK - 60, 8, 0, Math.PI * 2);
+        ctx!.fill();
+        ctx!.fillStyle = "#6b3f22";
+        ctx!.beginPath();
+        ctx!.arc(x, MARK - 62, 8.3, Math.PI, Math.PI * 2);
+        ctx!.fill();
+        ctx!.strokeStyle = "#b9845a";
+        ctx!.lineWidth = 3;
+        ctx!.beginPath();
+        ctx!.moveTo(x + 8, MARK - 46);
+        ctx!.lineTo(x + 18, MARK - 62 + Math.sin(t.tid * 8) * 4);
+        ctx!.stroke();
+        ctx!.textAlign = "center";
+        ctx!.textBaseline = "middle";
+        etikett("👋 Hoppa för att bjuda med", x, MARK - 92);
+      }
+
       // Den som behöver hjälp sitter vid vägkanten.
       for (const tg of t.tiggare) {
         const x = tg.x;
@@ -865,6 +1098,29 @@ export default function Spel() {
 
       // Hinder.
       for (const h of t.hinder) {
+        if (h.typ === "far") {
+          const x = h.x;
+          const hopp = Math.abs(Math.sin(t.tid * 9 + x / 30)) * 3;
+          ctx!.fillStyle = "#2b2b2b";
+          ctx!.fillRect(x + 6, MARK - 10, 3, 10);
+          ctx!.fillRect(x + 24, MARK - 10, 3, 10);
+          ctx!.fillStyle = "#f3f0e8";
+          for (const [ox, oy, rr] of [
+            [8, -18, 9],
+            [17, -21, 10],
+            [26, -18, 9],
+            [17, -14, 9],
+          ] as const) {
+            ctx!.beginPath();
+            ctx!.arc(x + ox, MARK + oy - hopp, rr, 0, Math.PI * 2);
+            ctx!.fill();
+          }
+          ctx!.fillStyle = "#2b2b2b";
+          ctx!.beginPath();
+          ctx!.ellipse(x + 2, MARK - 20 - hopp, 6, 5, 0, 0, Math.PI * 2);
+          ctx!.fill();
+          continue;
+        }
         if (h.typ === "sten") {
           ctx!.fillStyle = "#6f6a66";
           ctx!.beginPath();
@@ -941,6 +1197,37 @@ export default function Spel() {
         ctx!.fillRect(jx + 4, MARK - 66, 2, 2);
       }
 
+      // Vännen som följer med går bakom lärjungen.
+      if (t.vanMed) {
+        const x = t.px - 40;
+        const steg2 = t.igang ? Math.sin(t.tid * 16 + 1) : 0.4;
+        ctx!.strokeStyle = "#2f5a42";
+        ctx!.lineWidth = 4;
+        ctx!.lineCap = "round";
+        ctx!.beginPath();
+        ctx!.moveTo(x - 3, MARK - 12);
+        ctx!.lineTo(x - 3 + steg2 * 7, MARK - 1);
+        ctx!.moveTo(x + 3, MARK - 12);
+        ctx!.lineTo(x + 3 - steg2 * 7, MARK - 1);
+        ctx!.stroke();
+        ctx!.fillStyle = "#3f7a5a";
+        ctx!.beginPath();
+        ctx!.moveTo(x - 8, MARK - 50);
+        ctx!.lineTo(x + 8, MARK - 50);
+        ctx!.lineTo(x + 12, MARK - 8);
+        ctx!.lineTo(x - 12, MARK - 8);
+        ctx!.closePath();
+        ctx!.fill();
+        ctx!.fillStyle = "#b9845a";
+        ctx!.beginPath();
+        ctx!.arc(x + 1, MARK - 58, 7.5, 0, Math.PI * 2);
+        ctx!.fill();
+        ctx!.fillStyle = "#6b3f22";
+        ctx!.beginPath();
+        ctx!.arc(x, MARK - 60, 7.8, Math.PI, Math.PI * 2);
+        ctx!.fill();
+      }
+
       // Lärjungen. Under fastan lyser och blinkar lärjungen.
       const fastar = t.tid < t.fastaTill;
       if (fastar) {
@@ -990,6 +1277,31 @@ export default function Spel() {
       }
       ctx!.globalAlpha = 1;
 
+      // Lovsång: noter svävar runt lärjungen.
+      if (t.tid < t.lovsangTill) {
+        ctx!.font = "18px system-ui, sans-serif";
+        ctx!.textAlign = "center";
+        ctx!.textBaseline = "middle";
+        ctx!.fillStyle = "#fff3c4";
+        for (let i = 0; i < 5; i++) {
+          const v = t.tid * 2 + i * 1.3;
+          ctx!.globalAlpha = 0.5 + 0.5 * Math.sin(v * 2);
+          ctx!.fillText(i % 2 ? "♪" : "♫", t.px + Math.cos(v) * 44, MARK - t.py - 60 + Math.sin(v * 1.4) * 26);
+        }
+        ctx!.globalAlpha = 1;
+      }
+
+      // Mörker: bara ett sken runt lärjungen och framåt syns.
+      if (t.morkerNiva > 0.02) {
+        const cx = t.px + 90;
+        const cy = MARK - 40;
+        const morkt = ctx!.createRadialGradient(cx, cy, 70, cx, cy, 260);
+        morkt.addColorStop(0, "rgba(4,5,18,0)");
+        morkt.addColorStop(1, `rgba(4,5,18,${t.morkerNiva.toFixed(3)})`);
+        ctx!.fillStyle = morkt;
+        ctx!.fillRect(0, 0, W, H);
+      }
+
       // Kraftmätare och adventsljus.
       ctx!.textAlign = "left";
       ctx!.font = "600 12px system-ui, sans-serif";
@@ -1036,7 +1348,11 @@ export default function Spel() {
             ? { text: `🛌 Sabbat – vila och ny kraft · ${Math.ceil(t.sabbatTill - t.tid)}`, farg: "rgba(40, 110, 125, 0.95)" }
             : t.tid < t.vantaTill
               ? { text: "❤️ Jesus väntar in dig", farg: "rgba(150, 50, 70, 0.95)" }
-              : null;
+              : t.tid < t.lovsangTill
+                ? { text: `🎶 Lovsång – ny kraft · ${Math.ceil(t.lovsangTill - t.tid)}`, farg: "rgba(90, 55, 130, 0.95)" }
+                : t.morker === 1
+                  ? { text: "🏮 Leta efter lyktan", farg: "rgba(60, 50, 30, 0.95)" }
+                  : null;
       if (status) {
         ctx!.font = "700 15px system-ui, sans-serif";
         ctx!.textAlign = "center";
