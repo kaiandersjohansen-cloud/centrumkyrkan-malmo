@@ -1,4 +1,5 @@
 import FragorBannerSection from "@/components/FragorBannerSection";
+import AdventsspelBanner from "@/components/AdventsspelBanner";
 
 const SpotifyIcon = ({ size = 22 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
@@ -19,6 +20,8 @@ interface HeroProps {
   showPrayerCta: boolean;
   // Adventsbilden visas i stället för knapparna fram till söndag 29 nov kl 18.
   showAdvent?: boolean;
+  // Puff för adventsspelet; null när den inte ska visas.
+  adventsspel?: { startad: boolean } | null;
 }
 
 const ADVENT_ALT =
@@ -52,7 +55,7 @@ function AdventBild({ mobil = false }: { mobil?: boolean }) {
   );
 }
 
-export default function Hero({ showPrayerCta, showAdvent = false }: HeroProps) {
+export default function Hero({ showPrayerCta, showAdvent = false, adventsspel = null }: HeroProps) {
   return (
     <>
       {/* HERO (desktop/tablet) */}
@@ -86,6 +89,7 @@ export default function Hero({ showPrayerCta, showAdvent = false }: HeroProps) {
         </div>
 
         <FragorBannerSection />
+        {adventsspel && <AdventsspelBanner startad={adventsspel.startad} />}
 
         {showAdvent ? (
           <div style={{ maxWidth: 960, margin: "0 auto", padding: "8px 28px 64px" }}>
@@ -289,6 +293,7 @@ export default function Hero({ showPrayerCta, showAdvent = false }: HeroProps) {
             </h1>
             <div style={{ margin: "24px -24px 0", textAlign: "left" }}>
               <FragorBannerSection id="fragor-om-bibeln-mobil" />
+              {adventsspel && <AdventsspelBanner startad={adventsspel.startad} id="adventsspel-puff-mobil" />}
             </div>
           </div>
         </div>

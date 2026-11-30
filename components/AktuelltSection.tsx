@@ -24,6 +24,25 @@ const SKRIFTEN_DATES = [
 
 const CARDS: Card[] = [
   {
+    key: "adventsspel-snart",
+    image: "/images/adventsspel-card.jpg",
+    alt: "Adventsspelet Följ Jesus: lärjungen följer Jesus genom natten mot stjärnan",
+    title: "Nytt adventsspel: Följ Jesus",
+    description: "Följ Jesus genom adventsnatten fram till stallet – 7777 steg bort. Hoppa över tvivel och stolthet, ducka för oro och stress, hämta kraft i Bibeln och bönen och stanna för att hjälpa den som behöver. Spelet öppnar på första december!",
+    cta: { badge: "Startar 1 december kl 08", muted: true },
+    expires: new Date("2026-12-01T08:00:00+01:00"),
+  },
+  {
+    key: "adventsspel",
+    image: "/images/adventsspel-card.jpg",
+    alt: "Adventsspelet Följ Jesus: lärjungen följer Jesus genom natten mot stjärnan",
+    title: "Nytt adventsspel: Följ Jesus",
+    description: "Följ Jesus genom adventsnatten fram till stallet – 7777 steg bort. Hoppa över tvivel och stolthet, ducka för oro och stress, hämta kraft i Bibeln och bönen och stanna för att hjälpa den som behöver. Klarar du hela vägen?",
+    cta: { label: "Spela här", href: "/adventsspel" },
+    starts: new Date("2026-12-01T08:00:00+01:00"),
+    expires: new Date("2026-12-27T00:00:00+01:00"),
+  },
+  {
     key: "jul-luciafest",
     image: "/images/jul-luciafest-card.jpg",
     alt: "Jul & Luciafest söndag 13 december kl. 14–17",
