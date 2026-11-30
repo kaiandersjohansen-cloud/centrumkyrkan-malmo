@@ -429,9 +429,9 @@ export default function Spel() {
         if (!nara && !narMalet) {
           const r = Math.random();
           const sg = steg(t.dist);
-          // Ungefär 18 % sabbat, 18 % fasta och resten Bibeln och bönen (32 % var).
+          // Ungefär 12 % sabbat, 18 % fasta och resten Bibeln och bönen (35 % var).
           const typ: Gava["typ"] =
-            !specialPagar && sg > 300 && r < 0.18 ? "sabbat" : !specialPagar && sg > 600 && r < 0.36 ? "fasta" : r < 0.68 ? "bibel" : "bon";
+            !specialPagar && sg > 300 && r < 0.12 ? "sabbat" : !specialPagar && sg > 600 && r < 0.3 ? "fasta" : r < 0.65 ? "bibel" : "bon";
           t.gavor.push({ typ, x: t.W + 20, y: Math.random() < 0.45 ? MARK - 118 : MARK - 28 });
         }
         t.nastaGava = t.W + (2.8 + Math.random() * 2.4) * t.fart;
