@@ -624,7 +624,7 @@ export default function Spel() {
 
       if (t.nastaHinder <= t.W && t.gavor.some((g) => Math.abs(g.x - (t.W + 20)) < 110)) t.nastaHinder += 120;
       // Inga hinder eller gåvor precis vid de stora adventsljusen vid vägen.
-      const ljusNara = LJUS.some((l) => Math.abs(t.basPx + l.steg * STEG_PX - t.dist - (t.W + 40)) < 110);
+      const ljusNara = [...LJUS.map((l) => l.steg), STJARNAN_STEG].some((g) => Math.abs(t.basPx + g * STEG_PX - t.dist - (t.W + 40)) < 110);
       if (t.nastaHinder <= t.W && ljusNara) t.nastaHinder += 120;
       if (t.nastaGava <= t.W && ljusNara) t.nastaGava += 120;
       if (t.nastaHinder <= t.W) {
@@ -857,15 +857,44 @@ export default function Spel() {
       const stallX = t.basPx + (MAL_DIST - t.dist) + 40;
       const sx = Math.min(W - 70, stallX + 75);
       const sy = 54;
-      const glod = ctx!.createRadialGradient(sx, sy, 0, sx, sy, 60);
-      glod.addColorStop(0, "rgba(255,240,190,0.55)");
+      // Från 7000 steg ("Stjärnan syns") växer stjärnan, lyser starkare och får
+      // ett ljussken som pekar ner mot vägen där stallet ligger.
+      const stjarnSteg = steg(t.dist) - STJARNAN_STEG;
+      const vaxt = stjarnSteg <= 0 ? 0 : Math.min(1, stjarnSteg / 350);
+      const storlek = 1 + 0.6 * vaxt;
+      const glodR = 60 + 70 * vaxt;
+      if (vaxt > 0) {
+        const kon = ctx!.createLinearGradient(sx, sy, sx, MARK);
+        kon.addColorStop(0, `rgba(255,240,190,${(0.28 * vaxt).toFixed(3)})`);
+        kon.addColorStop(1, "rgba(255,240,190,0)");
+        ctx!.fillStyle = kon;
+        ctx!.beginPath();
+        ctx!.moveTo(sx - 8, sy);
+        ctx!.lineTo(sx + 8, sy);
+        ctx!.lineTo(sx + 70, MARK);
+        ctx!.lineTo(sx - 70, MARK);
+        ctx!.closePath();
+        ctx!.fill();
+        // Tunna strålar som långsamt roterar.
+        ctx!.strokeStyle = `rgba(255,246,214,${(0.35 * vaxt).toFixed(3)})`;
+        ctx!.lineWidth = 1.5;
+        for (let i = 0; i < 12; i++) {
+          const v = (i * Math.PI) / 6 + t.tid * 0.15;
+          ctx!.beginPath();
+          ctx!.moveTo(sx + Math.cos(v) * 28 * storlek, sy + Math.sin(v) * 28 * storlek);
+          ctx!.lineTo(sx + Math.cos(v) * (48 + 10 * Math.sin(t.tid * 2 + i)) * storlek, sy + Math.sin(v) * (48 + 10 * Math.sin(t.tid * 2 + i)) * storlek);
+          ctx!.stroke();
+        }
+      }
+      const glod = ctx!.createRadialGradient(sx, sy, 0, sx, sy, glodR);
+      glod.addColorStop(0, `rgba(255,240,190,${(0.55 + 0.25 * vaxt).toFixed(3)})`);
       glod.addColorStop(1, "rgba(255,240,190,0)");
       ctx!.fillStyle = glod;
-      ctx!.fillRect(sx - 60, sy - 60, 120, 120);
+      ctx!.fillRect(sx - glodR, sy - glodR, glodR * 2, glodR * 2);
       ctx!.fillStyle = "#fff6d6";
       ctx!.beginPath();
       for (let i = 0; i < 8; i++) {
-        const r = i % 2 === 0 ? (i % 4 === 0 ? 22 : 14) : 3.5;
+        const r = (i % 2 === 0 ? (i % 4 === 0 ? 22 : 14) : 3.5) * storlek;
         const v = (i * Math.PI) / 4 - Math.PI / 2;
         ctx!.lineTo(sx + Math.cos(v) * r, sy + Math.sin(v) * r);
       }
@@ -959,6 +988,46 @@ export default function Spel() {
         ctx!.fillText(text, cx, cy + 0.5);
         ctx!.globalAlpha = 1;
       };
+
+      // Vägvisaren "Stjärnan syns" vid 7000 steg (startpunkt).
+      {
+        const x = t.basPx + STJARNAN_STEG * STEG_PX - t.dist;
+        if (x > -100 && x < W + 100) {
+          const passerad = t.stjarnanPasserad;
+          ctx!.fillStyle = "#6b4528";
+          ctx!.fillRect(x - 3, MARK - 92, 6, 92);
+          ctx!.fillStyle = "#8a5d36";
+          ctx!.beginPath();
+          if ("roundRect" in ctx!) ctx!.roundRect(x - 52, MARK - 92, 104, 30, 6);
+          else ctx!.rect(x - 52, MARK - 92, 104, 30);
+          ctx!.fill();
+          ctx!.strokeStyle = "#4d3018";
+          ctx!.lineWidth = 2;
+          ctx!.stroke();
+          ctx!.font = "700 12px system-ui, sans-serif";
+          ctx!.fillStyle = "#fbf1d8";
+          ctx!.textAlign = "center";
+          ctx!.textBaseline = "middle";
+          ctx!.fillText("Stjärnan syns", x, MARK - 77);
+          // En liten stjärna på stolpen som börjar lysa när man har passerat.
+          if (passerad) {
+            const sk = ctx!.createRadialGradient(x, MARK - 106, 2, x, MARK - 106, 34);
+            sk.addColorStop(0, "rgba(255,240,190,0.75)");
+            sk.addColorStop(1, "rgba(255,240,190,0)");
+            ctx!.fillStyle = sk;
+            ctx!.fillRect(x - 34, MARK - 140, 68, 68);
+          }
+          ctx!.fillStyle = passerad ? "#fff6d6" : "#c9b98a";
+          ctx!.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const r = i % 2 === 0 ? 11 : 4.5;
+            const v = (i * Math.PI) / 5 - Math.PI / 2;
+            ctx!.lineTo(x + Math.cos(v) * r, MARK - 106 + Math.sin(v) * r);
+          }
+          ctx!.closePath();
+          ctx!.fill();
+        }
+      }
 
       // De stora adventsljusen vid vägen. Ljuset tänds när man går förbi det.
       LJUS.forEach((l, i) => {
