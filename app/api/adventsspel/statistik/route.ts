@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { fullStatistik, publikStatistik } from "@/lib/adventsspel-store";
+import { fullStatistik, nollstall, publikStatistik } from "@/lib/adventsspel-store";
 import { ratKod } from "@/lib/bonerummet-store";
 import { redisConfigured } from "@/lib/redis";
 
@@ -17,10 +17,11 @@ export async function GET() {
 
 // Full statistik kräver samma kod som för att hantera bönerummet.
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => ({}))) as { kod?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { kod?: unknown; atgard?: unknown };
   if (!ratKod(body.kod)) return NextResponse.json({ error: "fel_kod" }, { status: 401 });
   if (!redisConfigured()) return NextResponse.json({ error: "inte_aktiv" }, { status: 503 });
   try {
+    if (body.atgard === "nollstall") await nollstall();
     return NextResponse.json(await fullStatistik(), { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "lagring" }, { status: 502 });

@@ -34,12 +34,15 @@ export default function Statistik() {
   const [data, setData] = useState<Svar | null>(null);
   const [fel, setFel] = useState("");
   const [laddar, setLaddar] = useState(false);
+  const [nollRedo, setNollRedo] = useState(false);
+  const [nollstalld, setNollstalld] = useState(false);
 
-  async function hamta(e?: React.FormEvent) {
+  async function hamta(e?: React.FormEvent, atgard?: "nollstall") {
     e?.preventDefault();
     setLaddar(true);
     setFel("");
-    const res = await fetch("/api/adventsspel/statistik", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kod }) }).catch(() => null);
+    const res = await fetch("/api/adventsspel/statistik", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kod, atgard }) }).catch(() => null);
+    if (atgard === "nollstall" && res?.ok) setNollstalld(true);
     setLaddar(false);
     if (res?.ok) setData(await res.json());
     else setFel(res?.status === 401 ? "Fel kod." : "Det gick inte att hämta statistiken.");
@@ -122,11 +125,33 @@ export default function Statistik() {
                 </table>
               </div>
             )}
-            <p style={{ marginTop: 18 }}>
+            <div style={{ marginTop: 18, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               <button type="button" onClick={() => hamta()} style={{ border: `1px solid ${linje}`, background: "white", borderRadius: 100, padding: "8px 18px", fontSize: 14, cursor: "pointer" }}>
                 Uppdatera
               </button>
-            </p>
+              {nollRedo ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNollRedo(false);
+                      hamta(undefined, "nollstall");
+                    }}
+                    style={{ border: "1px solid oklch(50% 0.13 30)", background: "oklch(96% 0.02 30)", color: "oklch(45% 0.13 30)", borderRadius: 100, padding: "8px 18px", fontSize: 14, fontWeight: 600, cursor: "pointer" }}
+                  >
+                    Ja, nollställ all statistik
+                  </button>
+                  <button type="button" onClick={() => setNollRedo(false)} style={{ border: `1px solid ${linje}`, background: "white", borderRadius: 100, padding: "8px 18px", fontSize: 14, cursor: "pointer" }}>
+                    Avbryt
+                  </button>
+                </>
+              ) : (
+                <button type="button" onClick={() => setNollRedo(true)} style={{ border: `1px solid ${linje}`, background: "white", color: "oklch(45% 0.13 30)", borderRadius: 100, padding: "8px 18px", fontSize: 14, cursor: "pointer" }}>
+                  Nollställ statistiken
+                </button>
+              )}
+            </div>
+            {nollstalld && <p style={{ fontSize: 14, color: dampad, marginTop: 10 }}>Statistiken är nollställd och räknas från och med nu.</p>}
           </>
         )}
       </div>

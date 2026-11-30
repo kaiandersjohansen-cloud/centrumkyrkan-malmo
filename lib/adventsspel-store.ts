@@ -1,4 +1,4 @@
-import { pipeline } from "@/lib/redis";
+import { pipeline, redis } from "@/lib/redis";
 
 // Anonym statistik för adventsspelet "Följ Jesus". Varje telefon/dator har ett
 // slumpat id; inga namn eller personuppgifter sparas. Unika enheter räknas med
@@ -26,6 +26,18 @@ export async function registrera(typ: Handelse, enhet: string): Promise<void> {
     kommandon.push(["PFADD", `${dag}:unika:${typ}`, enhet], ["EXPIRE", `${dag}:unika:${typ}`, 120 * 86_400]);
   }
   await pipeline(kommandon);
+}
+
+// Nollställer all statistik för spelet (alla nycklar som börjar med "adventsspel:").
+export async function nollstall(): Promise<number> {
+  let markor = "0";
+  let raderade = 0;
+  do {
+    const [nasta, nycklar] = await redis<[string, string[]]>("SCAN", markor, "MATCH", `${P}*`, "COUNT", 200);
+    if (nycklar.length) raderade += await redis<number>("DEL", ...nycklar);
+    markor = String(nasta);
+  } while (markor !== "0");
+  return raderade;
 }
 
 // Det som visas för alla: hur många som spelat och hur många som kommit fram.
