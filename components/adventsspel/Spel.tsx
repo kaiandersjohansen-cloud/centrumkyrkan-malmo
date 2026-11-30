@@ -57,10 +57,11 @@ const BONER = [
 type Hinder = { typ: "sten" | "moln" | "far"; x: number; w: number; h: number; ord: string; tips?: string };
 
 // Moment längs vägen (steg där de dyker upp).
-const HERDAR_STEG = 750; // herdarna och fåren
-const MORKER_STEG = 2200; // ljus i mörkret (mellan ljus 1 och 2)
-const ANGLAR_STEG = 3700; // änglarna (mellan ljus 2 och 3)
-const VAN_STEG = 5200; // bjud med en vän (mellan ljus 3 och 4)
+// Varje moment kommer två gånger, båda gångerna före nästa adventsljus.
+const HERDAR_STEG = [750, 1150]; // herdarna och fåren
+const MORKER_STEG = [2200, 2700]; // ljus i mörkret (mellan ljus 1 och 2)
+const ANGLAR_STEG = [3700, 4200]; // änglarna (mellan ljus 2 och 3)
+const VAN_STEG = [5200, 5700]; // bjud med en vän (mellan ljus 3 och 4)
 const MORKER_SEK = 11;
 const LOVSANG_SEK = 6;
 type Figur = { x: number; klar: boolean };
@@ -93,6 +94,10 @@ type Tillstand = {
   latt: boolean; // "Lätt väg": 80 % fart och halva kraftförlusten
   // Momenten längs vägen: 0 = inte än, 1 = pågår, 2 = klart
   herdar: number;
+  herdarNr: number; // hur många gånger momentet har dykt upp
+  morkerNr: number;
+  anglarNr: number;
+  vanNr: number;
   herde: Figur | null;
   farTraffade: number;
   morker: number;
@@ -103,7 +108,7 @@ type Tillstand = {
   lovsangTill: number;
   van: number;
   vanFigur: Figur | null;
-  vanMed: boolean;
+  vanner: number; // vänner som följer med (0–2)
   skadadTill: number;
   sabbatTill: number;
   tjanaTill: number;
@@ -155,6 +160,10 @@ function nyttTillstand(W: number): Tillstand {
     stjarnanPasserad: false,
     latt: false,
     herdar: 0,
+    herdarNr: 0,
+    morkerNr: 0,
+    anglarNr: 0,
+    vanNr: 0,
     herde: null,
     farTraffade: 0,
     morker: 0,
@@ -165,7 +174,7 @@ function nyttTillstand(W: number): Tillstand {
     lovsangTill: 0,
     van: 0,
     vanFigur: null,
-    vanMed: false,
+    vanner: 0,
     skadadTill: 0,
     sabbatTill: 0,
     tjanaTill: 0,
@@ -298,10 +307,10 @@ export default function Spel() {
       if (stjarnan) ny.kyrkaNr = 1;
       // Moment som ligger före startpunkten räknas som passerade.
       const start = steg(ny.dist);
-      if (start >= HERDAR_STEG) ny.herdar = 2;
-      if (start >= MORKER_STEG) ny.morker = 2;
-      if (start >= ANGLAR_STEG) ny.anglar = 2;
-      if (start >= VAN_STEG) ny.van = 2;
+      ny.herdarNr = HERDAR_STEG.filter((g) => g <= start).length;
+      ny.morkerNr = MORKER_STEG.filter((g) => g <= start).length;
+      ny.anglarNr = ANGLAR_STEG.filter((g) => g <= start).length;
+      ny.vanNr = VAN_STEG.filter((g) => g <= start).length;
       ny.visatTips = true;
       ny.nastaTiggare = ny.W + 2500;
       ny.nastaHinder = ny.W + 120;
@@ -464,7 +473,7 @@ export default function Spel() {
       const lovsang = t.tid < t.lovsangTill;
       const lugnMal = tjanar ? 0 : fest ? 0.3 : kyrkaSyns ? 0.45 : t.tid < t.sabbatTill ? 0.55 : lovsang ? 0.7 : t.morker === 1 ? 0.85 : 1;
       t.lugn += (lugnMal - t.lugn) * Math.min(1, dt * (tjanar ? 7 : 2.5));
-      t.fart = (240 + 250 * Math.pow(p, 0.8)) * t.lugn * (t.latt ? 0.8 : 1);
+      t.fart = (215 + 225 * Math.pow(p, 0.8)) * t.lugn * (t.latt ? 0.8 : 1);
       const dx = t.fart * dt;
       t.dist += dx;
 
@@ -476,7 +485,7 @@ export default function Spel() {
       if (t.py === 0) t.vy = 0;
 
       // Kraften tar långsamt slut, och fortare ju längre man kommer.
-      if (t.tid > t.sabbatTill && !tjanar && !fest) t.kraft = Math.max(0, t.kraft - (1.8 + 1.0 * p) * (t.latt ? 0.5 : 1) * (t.vanMed ? 0.8 : 1) * dt);
+      if (t.tid > t.sabbatTill && !tjanar && !fest) t.kraft = Math.max(0, t.kraft - (1.8 + 1.0 * p) * (t.latt ? 0.5 : 1) * Math.pow(0.8, t.vanner) * dt);
 
       // Nya hinder och gåvor.
       for (const h of t.hinder) h.x -= dx;
@@ -534,29 +543,33 @@ export default function Spel() {
         t.tid > t.vantaTill;
       const sg0 = steg(t.dist);
       if (!narMalet) {
-        if (t.herdar === 0 && sg0 >= HERDAR_STEG && vagFri()) {
+        if (t.herdar !== 1 && t.herdarNr < HERDAR_STEG.length && sg0 >= HERDAR_STEG[t.herdarNr] && vagFri()) {
           // Herden står vid vägen och tre får springer över den.
           t.herdar = 1;
+          t.herdarNr += 1;
           t.farTraffade = 0;
           t.herde = { x: t.W + 30, klar: false };
           for (let i = 0; i < 3; i++) t.hinder.push({ typ: "far", x: t.W + 150 + i * (0.85 * t.fart + 40), w: 34, h: 26, ord: "Får" });
           t.nastaHinder = t.W + 150 + 3 * (0.85 * t.fart + 40) + 200;
           t.nastaGava = Math.max(t.nastaGava, t.nastaHinder);
           visa({ text: "Herdarna är ute med sina får.", ref: "Hoppa över fåren!", typ: "kraft" }, 2600);
-        } else if (t.morker === 0 && sg0 >= MORKER_STEG && vagFri()) {
+        } else if (t.morker !== 1 && t.morkerNr < MORKER_STEG.length && sg0 >= MORKER_STEG[t.morkerNr] && vagFri()) {
           // Det blir mörkt en stund – en lykta lyser upp vägen igen.
           t.morker = 1;
+          t.morkerNr += 1;
           t.morkerTill = t.tid + MORKER_SEK;
           t.gavor.push({ typ: "lykta", x: t.W + 0.9 * t.fart + 120, y: MARK - 28 });
           t.nastaGava = Math.max(t.nastaGava, t.W + 3 * t.fart);
           visa({ text: "Det blir mörkt på vägen …", ref: "Leta efter lyktan 🏮", typ: "kraft" }, 2600);
-        } else if (t.anglar === 0 && sg0 >= ANGLAR_STEG && vagFri()) {
+        } else if (t.anglar !== 1 && t.anglarNr < ANGLAR_STEG.length && sg0 >= ANGLAR_STEG[t.anglarNr] && vagFri()) {
           t.anglar = 1;
+          t.anglarNr += 1;
           t.angel = { x: t.W + 60, klar: false };
           t.nastaHinder = Math.max(t.nastaHinder, t.W + 60 + 260);
           t.nastaGava = Math.max(t.nastaGava, t.W + 60 + 260);
-        } else if (t.van === 0 && sg0 >= VAN_STEG && vagFri()) {
+        } else if (t.van !== 1 && t.vanNr < VAN_STEG.length && sg0 >= VAN_STEG[t.vanNr] && vagFri()) {
           t.van = 1;
+          t.vanNr += 1;
           t.vanFigur = { x: t.W + 40, klar: false };
           t.nastaHinder = Math.max(t.nastaHinder, t.W + 40 + 240);
           t.nastaGava = Math.max(t.nastaGava, t.W + 40 + 240);
@@ -731,8 +744,13 @@ export default function Spel() {
           t.vanFigur.klar = true;
           t.vanFigur = null;
           t.van = 2;
-          t.vanMed = true;
-          visa({ text: "Din vän följer med! Tillsammans räcker kraften längre.", ref: "”Kom och se!” Joh 1:46", typ: "tjana" }, 3800);
+          t.vanner = Math.min(2, t.vanner + 1);
+          visa(
+            t.vanner > 1
+              ? { text: "Ännu en vän följer med! Nu räcker kraften ännu längre.", ref: "”Kom och se!” Joh 1:46", typ: "tjana" }
+              : { text: "Din vän följer med! Tillsammans räcker kraften längre.", ref: "”Kom och se!” Joh 1:46", typ: "tjana" },
+            3800,
+          );
         } else if (t.vanFigur.x < t.px - 50) {
           t.vanFigur.klar = true;
           t.van = 2;
@@ -1197,10 +1215,11 @@ export default function Spel() {
         ctx!.fillRect(jx + 4, MARK - 66, 2, 2);
       }
 
-      // Vännen som följer med går bakom lärjungen.
-      if (t.vanMed) {
-        const x = t.px - 40;
-        const steg2 = t.igang ? Math.sin(t.tid * 16 + 1) : 0.4;
+      // Vännerna som följer med går bakom lärjungen.
+      for (let v = 0; v < t.vanner; v++) {
+        const x = t.px - 36 - v * 30;
+        const drakt = v === 0 ? "#3f7a5a" : "#3d5a8a";
+        const steg2 = t.igang ? Math.sin(t.tid * 16 + 1 + v) : 0.4;
         ctx!.strokeStyle = "#2f5a42";
         ctx!.lineWidth = 4;
         ctx!.lineCap = "round";
@@ -1210,7 +1229,7 @@ export default function Spel() {
         ctx!.moveTo(x + 3, MARK - 12);
         ctx!.lineTo(x + 3 - steg2 * 7, MARK - 1);
         ctx!.stroke();
-        ctx!.fillStyle = "#3f7a5a";
+        ctx!.fillStyle = drakt;
         ctx!.beginPath();
         ctx!.moveTo(x - 8, MARK - 50);
         ctx!.lineTo(x + 8, MARK - 50);
