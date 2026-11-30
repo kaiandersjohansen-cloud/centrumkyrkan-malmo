@@ -22,6 +22,26 @@ a {
   text-decoration: none;
 }
 
+/* Snyggare radbrytning: rubriker och mittställd text delas upp i jämnlånga
+   rader, och vanlig text undviker att lämna ett ensamt ord på sista raden. */
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+p,
+li {
+  text-wrap: pretty;
+}
+[style*="text-align:center"] p,
+[style*="text-align:center"] li,
+p[style*="text-align:center"],
+[style*="text-align:center"] > div,
+.balans {
+  text-wrap: balance;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
