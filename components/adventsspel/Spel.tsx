@@ -60,8 +60,8 @@ type Hinder = { typ: "sten" | "moln" | "far"; x: number; w: number; h: number; o
 // Moment längs vägen (steg där de dyker upp).
 // Varje moment kommer två gånger, båda gångerna före nästa adventsljus.
 const HERDAR_STEG = [750, 1150]; // herdarna och fåren
-const MORKER_STEG = [2200, 2700]; // ljus i mörkret (mellan ljus 1 och 2)
-const ANGLAR_STEG = [3700, 4200]; // änglarna (mellan ljus 2 och 3)
+const MORKER_STEG = [1800, 2350]; // ljus i mörkret (mellan ljus 1 och 2)
+const ANGLAR_STEG = [3250, 3800]; // änglarna (mellan ljus 2 och 3)
 const VAN_STEG = [5200, 5700]; // bjud med en vän (mellan ljus 3 och 4)
 const MORKER_SEK = 11;
 const LOVSANG_SEK = 6;
@@ -70,7 +70,7 @@ type Gava = { typ: "bibel" | "bon" | "sabbat" | "fasta" | "lykta"; x: number; y:
 
 const GAVA_EMOJI: Record<Gava["typ"], string> = { bibel: "📖", bon: "🙏", sabbat: "🛌", fasta: "🍽️", lykta: "🏮" };
 type Stjarna = { x: number; y: number; r: number; fas: number };
-type Tiggare = { x: number; hjalpt: boolean };
+type Tiggare = { x: number; hjalpt: boolean; forsta?: boolean };
 type Kyrka = { x: number; besokt: boolean; missad: boolean };
 
 // Efter fjärde ljuset kommer en kyrka. Missar man den kommer en till.
@@ -473,7 +473,26 @@ export default function Spel() {
       const kyrkaSyns = t.kyrkor.some((k) => !k.besokt && !k.missad && k.x < t.W - 20);
       const fest = t.tid < t.festTill;
       const lovsang = t.tid < t.lovsangTill;
-      const lugnMal = tjanar ? 0 : fest ? 0.3 : kyrkaSyns ? 0.45 : t.tid < t.sabbatTill ? 0.55 : lovsang ? 0.7 : t.morker === 1 ? 0.85 : 1;
+      // Första gången man möter ett moment saktar spelet in, så att man hinner se vad det är.
+      const forstaMote =
+        (t.herdar === 1 && t.herdarNr === 1) ||
+        (t.angel !== null && !t.angel.klar && t.anglarNr === 1 && t.angel.x < t.W - 20) ||
+        (t.vanFigur !== null && !t.vanFigur.klar && t.vanNr === 1 && t.vanFigur.x < t.W - 20) ||
+        t.tiggare.some((tg) => tg.forsta && !tg.hjalpt && tg.x < t.W - 20 && tg.x > t.px - 40);
+      const morkerLugn = t.morker === 1 ? (t.morkerNr === 1 ? 0.65 : 0.85) : 1;
+      const lugnMal = tjanar
+        ? 0
+        : fest
+          ? 0.3
+          : kyrkaSyns
+            ? 0.45
+            : forstaMote
+              ? 0.5
+              : t.tid < t.sabbatTill
+                ? 0.55
+                : lovsang
+                  ? 0.7
+                  : morkerLugn;
       t.lugn += (lugnMal - t.lugn) * Math.min(1, dt * (tjanar ? 7 : 2.5));
       t.fart = (215 + 225 * Math.pow(p, 0.8)) * t.lugn * (t.latt ? 0.8 : 1);
       const dx = t.fart * dt;
@@ -525,10 +544,11 @@ export default function Spel() {
         t.tid < t.lovsangTill;
       if (t.nastaTiggare <= t.W && !narMalet && specialPagar) t.nastaTiggare += 80;
       // Personen vid vägen dyker upp först efter första ljuset.
-      if (t.nastaTiggare <= t.W && !narMalet && steg(t.dist) < LJUS[0].steg) t.nastaTiggare += 80;
+      // ... och inte på sista etappen efter fjärde ljuset, så att det inte blir för mycket mot slutet.
+      if (t.nastaTiggare <= t.W && !narMalet && (steg(t.dist) < LJUS[0].steg || steg(t.dist) >= LJUS[3].steg)) t.nastaTiggare += 80;
       if (t.nastaTiggare <= t.W && !narMalet) {
         if (t.hinder.every((h) => h.x < t.W - 200) && t.gavor.every((g) => g.x < t.W - 120)) {
-          t.tiggare.push({ x: t.W + 30, hjalpt: false });
+          t.tiggare.push({ x: t.W + 30, hjalpt: false, forsta: !t.visatTips });
           t.nastaHinder = Math.max(t.nastaHinder, t.W + 260);
           t.nastaGava = Math.max(t.nastaGava, t.W + 260);
           t.nastaTiggare = t.W + (16 + Math.random() * 12) * t.fart;
@@ -619,7 +639,7 @@ export default function Spel() {
             t.hinder.push({ typ: "sten", x: t.W + 20, w, h: (stor ? 30 : 24) + Math.random() * 16, ord: STENAR[t.stenNr++ % STENAR.length] });
           }
         }
-        t.nastaHinder = t.handledning > 0 ? t.W + 200 + 2 * t.fart : t.W + 150 + (0.9 - 0.35 * p + Math.random() * (0.9 - 0.4 * p)) * t.fart;
+        t.nastaHinder = t.handledning > 0 ? t.W + 200 + 2 * t.fart : t.W + 150 + (0.95 - 0.25 * p + Math.random() * (0.9 - 0.3 * p)) * t.fart;
         if (t.handledning > 0) t.handledning -= 1;
       }
       if (t.nastaGava <= t.W) {
@@ -627,10 +647,16 @@ export default function Spel() {
         if (!nara && !narMalet) {
           const r = Math.random();
           const sg = steg(t.dist);
-          // Fasta kommer efter andra ljuset och sabbat efter tredje (ungefär 12 % var),
-          // resten är Bibeln och bönen.
+          // Fasta kommer efter andra ljuset och sabbat efter tredje (ungefär 12 % var,
+          // hälften så ofta efter fjärde ljuset), resten är Bibeln och bönen.
           const typ: Gava["typ"] =
-            !specialPagar && sg >= LJUS[2].steg && r < 0.12 ? "sabbat" : !specialPagar && sg >= LJUS[1].steg && r >= 0.12 && r < 0.24 ? "fasta" : r < 0.62 ? "bibel" : "bon";
+            !specialPagar && sg >= LJUS[2].steg && r < (sg >= LJUS[3].steg ? 0.06 : 0.12)
+              ? "sabbat"
+              : !specialPagar && sg >= LJUS[1].steg && r >= 0.12 && r < (sg >= LJUS[3].steg ? 0.18 : 0.24)
+                ? "fasta"
+                : r < 0.62
+                  ? "bibel"
+                  : "bon";
           t.gavor.push({ typ, x: t.W + 20, y: Math.random() < 0.45 ? MARK - 118 : MARK - 28 });
         }
         t.nastaGava = t.W + (2.8 + Math.random() * 2.4) * t.fart;
