@@ -31,8 +31,8 @@ const LJUS = [
   { steg: 6000, namn: "Kärlekens ljus" },
 ];
 
-const STENAR = ["Tvivel", "Stolthet", "Avund", "Bitterhet", "Lathet"];
-const MOLN = ["Oro", "Stress", "Rädsla", "Girighet", "Skam"];
+const STENAR = ["Tvivel", "Stolthet", "Avund", "Bitterhet", "Lathet", "Scrollande", "Skvaller", "Lögn", "Otålighet", "Missnöje", "Bekvämlighet"];
+const MOLN = ["Oro", "Stress", "Rädsla", "Girighet", "Skam", "Begär", "Shopping", "Jämförelse", "Ilska", "Hets", "Distraktion"];
 
 const BIBELORD = [
   { text: "Ditt ord är en lykta för min fot och ett ljus på min stig.", ref: "Ps 119:105" },
