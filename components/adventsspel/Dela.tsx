@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { skapaStorybild } from "@/components/adventsspel/storybild";
+import { skicka } from "@/components/adventsspel/statistik";
 
 // Dela adventsspelet. På mobilen öppnas telefonens egen delningsmeny (Messenger,
 // Facebook, sms m.m.); på datorn visas knappar för Facebook, WhatsApp, e-post
@@ -39,6 +40,7 @@ export default function Dela({
   // Länken kopieras samtidigt så att den kan klistras in i en länkdekal.
   async function delaBild() {
     setBildInfo("");
+    skicka("dela");
     navigator.clipboard?.writeText(url()).catch(() => {});
     try {
       const blob = fardigBild ?? (await skapaStorybild({ steg, ljus: antalLjus, framme }));
@@ -66,6 +68,7 @@ export default function Dela({
   const url = () => `${window.location.origin}/adventsspel`;
 
   async function dela() {
+    skicka("dela");
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ title: "Följ Jesus – ett adventsspel", text, url: url() });

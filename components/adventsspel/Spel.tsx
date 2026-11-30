@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { startaMusik, type Musik } from "@/components/adventsspel/musik";
 import Dela from "@/components/adventsspel/Dela";
+import { skicka, type Spelhandelse } from "@/components/adventsspel/statistik";
 
 // "Följ Jesus" – ett enkelt adventsspel. Lärjungen följer Jesus genom natten mot
 // stjärnan. Hoppa över stenar, ducka för moln och hämta ny kraft i Bibeln och bönen.
@@ -139,6 +140,20 @@ export default function Spel() {
   const [basta, setBasta] = useState(0);
   const meddelandeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const musik = useRef<Musik | null>(null);
+  const [rakning, setRakning] = useState<{ spelare: number; framme: number } | null>(null);
+
+  // Hur många som har spelat och kommit fram, för alla att se.
+  const hamtaRakning = useCallback(() => {
+    fetch("/api/adventsspel/statistik")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { spelare: number; framme: number } | null) => d && setRakning(d))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    skicka("oppna");
+    hamtaRakning();
+  }, [hamtaRakning]);
   const [musikPa, setMusikPa] = useState(false);
 
   // Musiken startas bara när man själv trycker på knappen.
@@ -194,6 +209,7 @@ export default function Spel() {
     s.current = { ...ny, igang: true };
     setMeddelande(null);
     setLage("spelar");
+    skicka("start");
   }, []);
 
   const hoppa = useCallback(() => {
@@ -441,6 +457,7 @@ export default function Spel() {
       const nu = steg(t.dist);
       if (t.ljus < LJUS.length && nu >= LJUS[t.ljus].steg) {
         t.ljus += 1;
+        skicka(`ljus${t.ljus}` as Spelhandelse);
         const sista = t.ljus === LJUS.length;
         visa({ text: sista ? "Alla fyra ljusen brinner – stallet är inte långt borta!" : `${LJUS[t.ljus - 1].namn} är tänt!`, ref: `${t.ljus} av 4 adventsljus`, typ: "ljus" }, 3200);
       }
@@ -456,6 +473,8 @@ export default function Spel() {
       if (t.dist >= MAL_DIST) {
         t.dist = MAL_DIST;
         t.ankomst = t.tid;
+        skicka("framme");
+        setTimeout(hamtaRakning, 1500);
         t.py = 0;
         t.vy = 0;
         t.ducka = false;
@@ -827,7 +846,7 @@ export default function Spel() {
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [visa]);
+  }, [visa, hamtaRakning]);
 
   // Pausläget stoppar spelet utan att nollställa det.
   useEffect(() => {
@@ -894,6 +913,11 @@ export default function Spel() {
           .spel-stor { margin-top: 8px !important; padding: 10px 24px !important; font-size: 15px !important; }
         }
       `}</style>
+      {rakning && rakning.spelare > 0 && (
+        <p style={{ margin: "0 0 12px", textAlign: "center", fontSize: 15, color: "oklch(35% 0.02 290)" }}>
+          🎮 <strong>{rakning.spelare}</strong> har testat spelet · ⭐ <strong>{rakning.framme}</strong> har kommit fram till stallet
+        </p>
+      )}
       <div ref={ramRef} style={{ position: "relative", borderRadius: 16, overflow: "hidden", background: "#121735", boxShadow: "0 10px 34px oklch(25% 0.04 290 / 0.25)" }}>
         <canvas
           ref={canvasRef}
