@@ -414,7 +414,7 @@ export default function Spel() {
           t.tjanaTill = t.tid + TJANA_SEK;
           t.vantaTill = t.tid + TJANA_SEK + VANTA_SEK;
           t.kraft = Math.min(100, t.kraft + 30);
-          visa({ text: "Du stannade och hjälpte – och Jesus väntade in dig.", ref: "”Det ni har gjort för en av dessa mina minsta, det har ni gjort för mig.” Matt 25:40", typ: "tjana" }, 5500);
+          visa({ text: "Du stannade och hjälpte!", ref: "”Det ni har gjort för en av dessa mina minsta, det har ni gjort för mig.” Matt 25:40", typ: "tjana" }, 5500);
         }
       }
 
@@ -461,7 +461,7 @@ export default function Spel() {
         t.ljus += 1;
         skicka(`ljus${t.ljus}` as Spelhandelse);
         const sista = t.ljus === LJUS.length;
-        visa({ text: sista ? "Alla fyra ljusen brinner – stallet är inte långt borta!" : `${LJUS[t.ljus - 1].namn} är tänt!`, ref: `${t.ljus} av 4 adventsljus`, typ: "ljus" }, 3200);
+        visa({ text: sista ? "Kärlekens ljus är tänt – stallet är inte långt borta!" : `${LJUS[t.ljus - 1].namn} är tänt!`, ref: `${t.ljus} av 4 adventsljus`, typ: "ljus" }, 3200);
       }
 
       // Jesus går före. Med lite kraft halkar lärjungen efter. Vid stallet stannar han vid dörren.
