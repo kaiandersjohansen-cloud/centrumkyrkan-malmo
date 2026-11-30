@@ -175,8 +175,18 @@ export default function Spel() {
     meddelandeTimer.current = setTimeout(() => setMeddelande(null), ms);
   }, []);
 
-  const starta = useCallback(() => {
-    s.current = { ...nyttTillstand(s.current.W), igang: true };
+  // Starta från början, eller från ett tänt adventsljus (kontrollpunkt) med full kraft.
+  const starta = useCallback((franLjus = 0) => {
+    const ny = nyttTillstand(s.current.W);
+    ny.px = s.current.px;
+    ny.jesusX = ny.px + 120;
+    if (franLjus > 0) {
+      ny.dist = LJUS[franLjus - 1].steg * STEG_PX;
+      ny.ljus = franLjus;
+      ny.visatTips = true;
+      ny.nastaTiggare = ny.W + 2500;
+    }
+    s.current = { ...ny, igang: true };
     setMeddelande(null);
     setLage("spelar");
   }, []);
@@ -200,7 +210,8 @@ export default function Spel() {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
         e.preventDefault();
-        if (lage === "start" || lage === "slut" || lage === "framme") starta();
+        if (lage === "slut") starta(resultat.ljus);
+        else if (lage === "start" || lage === "framme") starta();
         else if (lage === "paus") setLage("spelar");
         else hoppa();
       } else if (e.code === "ArrowDown" || e.code === "KeyS") {
@@ -217,7 +228,7 @@ export default function Spel() {
       window.removeEventListener("keydown", ned);
       window.removeEventListener("keyup", upp);
     };
-  }, [lage, starta, hoppa, satDucka]);
+  }, [lage, resultat.ljus, starta, hoppa, satDucka]);
 
   // Pausa när fliken göms.
   useEffect(() => {
@@ -240,7 +251,8 @@ export default function Spel() {
     function storlek() {
       if (!canvas || !ram || !ctx) return;
       const cssW = ram.clientWidth;
-      const cssH = cssW < 640 ? Math.round(cssW * 0.9) : Math.round(Math.min(cssW * 0.46, 440));
+      // I mobilen visas en bredare bit av vägen så att man hinner se hindren.
+      const cssH = cssW < 640 ? Math.round(cssW * 0.72) : Math.round(Math.min(cssW * 0.46, 440));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.style.height = `${cssH}px`;
       canvas.width = Math.round(cssW * dpr);
@@ -250,7 +262,7 @@ export default function Spel() {
       const W = cssW / skala;
       const t = s.current;
       t.W = W;
-      t.px = Math.min(W * 0.22, 150);
+      t.px = Math.min(W * (cssW < 640 ? 0.16 : 0.22), 150);
     }
     storlek();
     const ro = new ResizeObserver(storlek);
@@ -273,7 +285,7 @@ export default function Spel() {
       const tjanar = t.tid < t.tjanaTill;
       const lugnMal = tjanar ? 0 : t.tid < t.sabbatTill ? 0.55 : 1;
       t.lugn += (lugnMal - t.lugn) * Math.min(1, dt * (tjanar ? 7 : 2.5));
-      t.fart = (240 + 330 * Math.pow(p, 0.8)) * t.lugn;
+      t.fart = (240 + 250 * Math.pow(p, 0.8)) * t.lugn;
       const dx = t.fart * dt;
       t.dist += dx;
 
@@ -283,7 +295,7 @@ export default function Spel() {
       if (t.py === 0) t.vy = 0;
 
       // Kraften tar långsamt slut, och fortare ju längre man kommer.
-      if (t.tid > t.sabbatTill && !tjanar) t.kraft = Math.max(0, t.kraft - (2.2 + 2.2 * p) * dt);
+      if (t.tid > t.sabbatTill && !tjanar) t.kraft = Math.max(0, t.kraft - (2.2 + 1.0 * p) * dt);
 
       // Nya hinder och gåvor.
       for (const h of t.hinder) h.x -= dx;
@@ -342,7 +354,7 @@ export default function Spel() {
           const typ: Gava["typ"] = !specialPagar && sg > 500 && r < 0.1 ? "sabbat" : !specialPagar && sg > 1000 && r < 0.2 ? "fasta" : r < 0.6 ? "bibel" : "bon";
           t.gavor.push({ typ, x: t.W + 20, y: Math.random() < 0.45 ? MARK - 118 : MARK - 28 });
         }
-        t.nastaGava = t.W + (3.0 + Math.random() * 2.6) * (1 + 0.25 * p) * t.fart;
+        t.nastaGava = t.W + (2.8 + Math.random() * 2.4) * t.fart;
       }
 
       // Stanna hos den som behöver hjälp genom att ducka.
@@ -367,7 +379,7 @@ export default function Spel() {
           const hTopp = h.typ === "sten" ? MARK - h.h : MARK - 50 - h.h;
           const hBotten = h.typ === "sten" ? MARK : MARK - 50;
           if (hoger > h.x + 4 && vanster < h.x + h.w - 4 && botten > hTopp + 3 && topp < hBotten - 3) {
-            t.kraft = Math.max(0, t.kraft - (26 + 10 * p));
+            t.kraft = Math.max(0, t.kraft - (26 + 6 * p));
             t.skadadTill = t.tid + 1.2;
             visa({ text: h.typ === "sten" ? `Du snubblade på ${h.ord.toLowerCase()}.` : `${h.ord} tog kraft.`, ref: "Hämta ny kraft i Bibeln och bönen!", typ: "aj" }, 2200);
             break;
@@ -828,6 +840,7 @@ export default function Spel() {
     justifyContent: "center",
     textAlign: "center",
     padding: 20,
+    overflowY: "auto",
     background: "rgba(18, 23, 53, 0.72)",
     color: "#fbf6ea",
   };
@@ -847,6 +860,16 @@ export default function Spel() {
 
   return (
     <div>
+      <style>{`
+        .spel-overlagg > :first-child { margin-top: auto !important; }
+        .spel-overlagg > :last-child { margin-bottom: auto !important; }
+        @media (max-width: 639px) {
+          .spel-overlagg { padding: 12px !important; justify-content: flex-start !important; }
+          .spel-overlagg h2 { font-size: 21px !important; margin-bottom: 4px !important; }
+          .spel-overlagg p { font-size: 13.5px !important; }
+          .spel-stor { margin-top: 8px !important; padding: 10px 24px !important; font-size: 15px !important; }
+        }
+      `}</style>
       <div ref={ramRef} style={{ position: "relative", borderRadius: 16, overflow: "hidden", background: "#121735", boxShadow: "0 10px 34px oklch(25% 0.04 290 / 0.25)" }}>
         <canvas
           ref={canvasRef}
@@ -897,29 +920,29 @@ export default function Spel() {
         )}
 
         {lage === "start" && (
-          <div style={overlagg}>
+          <div className="spel-overlagg" style={overlagg}>
             <p style={{ margin: 0, fontSize: 12, letterSpacing: ".14em", textTransform: "uppercase", color: "#e9c46a", fontWeight: 600 }}>Ett adventsspel</p>
             <h2 style={{ fontFamily: "var(--font-lora), serif", fontSize: 30, fontWeight: 500, margin: "6px 0 8px" }}>Följ Jesus</h2>
             <p style={{ margin: 0, maxWidth: 420, fontSize: 14.5, lineHeight: 1.5, opacity: 0.92 }}>
               Gå efter Jesus genom natten mot stjärnan och stallet, {MAL} steg bort. Hoppa över stenarna, ducka för molnen och hämta ny kraft i Bibeln 📖 och bönen 🙏.
             </p>
-            <button type="button" onClick={starta} style={storKnapp}>
+            <button type="button" onClick={() => starta()} className="spel-stor" style={storKnapp}>
               Börja gå
             </button>
           </div>
         )}
 
         {lage === "paus" && (
-          <div style={overlagg}>
+          <div className="spel-overlagg" style={overlagg}>
             <h2 style={{ fontFamily: "var(--font-lora), serif", fontSize: 26, fontWeight: 500, margin: "0 0 4px" }}>Paus</h2>
-            <button type="button" onClick={() => setLage("spelar")} style={storKnapp}>
+            <button type="button" onClick={() => setLage("spelar")} className="spel-stor" style={storKnapp}>
               Fortsätt
             </button>
           </div>
         )}
 
         {lage === "framme" && (
-          <div style={{ ...overlagg, background: "rgba(40, 26, 60, 0.8)" }}>
+          <div className="spel-overlagg" style={{ ...overlagg, background: "rgba(40, 26, 60, 0.8)" }}>
             <p style={{ margin: 0, fontSize: 30 }}>⭐</p>
             <h2 style={{ fontFamily: "var(--font-lora), serif", fontSize: 28, fontWeight: 500, margin: "4px 0 8px" }}>Du har kommit fram till stallet!</h2>
             <p style={{ margin: 0, maxWidth: 440, fontSize: 15, lineHeight: 1.5, opacity: 0.95 }}>
@@ -928,7 +951,7 @@ export default function Spel() {
             <p style={{ margin: "10px 0 0", fontSize: 15 }}>
               <strong>{resultat.steg} steg</strong> · {resultat.ljus} av 4 adventsljus tända · God jul!
             </p>
-            <button type="button" onClick={starta} style={storKnapp}>
+            <button type="button" onClick={() => starta()} className="spel-stor" style={storKnapp}>
               Gå vägen igen
             </button>
             <div style={{ marginTop: 12 }}>
@@ -938,16 +961,31 @@ export default function Spel() {
         )}
 
         {lage === "slut" && (
-          <div style={overlagg}>
+          <div className="spel-overlagg" style={overlagg}>
             <h2 style={{ fontFamily: "var(--font-lora), serif", fontSize: 26, fontWeight: 500, margin: "0 0 8px" }}>Kraften tog slut</h2>
             <p style={{ margin: "0 0 4px", fontSize: 15, opacity: 0.92 }}>Men Jesus väntar alltid på dig. Res dig och följ honom igen!</p>
             <p style={{ margin: "8px 0 0", fontSize: 15 }}>
               <strong>{resultat.steg} steg</strong> · {resultat.ljus} av 4 adventsljus tända
             </p>
             {basta > 0 && <p style={{ margin: "4px 0 0", fontSize: 13, opacity: 0.75 }}>Ditt bästa: {basta} steg</p>}
-            <button type="button" onClick={starta} style={storKnapp}>
-              Försök igen
-            </button>
+            {resultat.ljus > 0 ? (
+              <>
+                <button type="button" onClick={() => starta(resultat.ljus)} className="spel-stor" style={storKnapp}>
+                  Fortsätt från {LJUS[resultat.ljus - 1].namn.toLowerCase()}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => starta()}
+                  style={{ marginTop: 10, background: "none", border: "none", color: "#fbf6ea", fontSize: 14, fontFamily: "var(--font-public-sans), sans-serif", textDecoration: "underline", cursor: "pointer", opacity: 0.85 }}
+                >
+                  Börja om från början
+                </button>
+              </>
+            ) : (
+              <button type="button" onClick={() => starta()} className="spel-stor" style={storKnapp}>
+                Försök igen
+              </button>
+            )}
             <div style={{ marginTop: 12 }}>
               <Dela
                 ljus
