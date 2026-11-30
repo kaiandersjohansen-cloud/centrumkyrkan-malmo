@@ -399,7 +399,9 @@ export default function Spel() {
         if (!nara && !narMalet) {
           const r = Math.random();
           const sg = steg(t.dist);
-          const typ: Gava["typ"] = !specialPagar && sg > 500 && r < 0.1 ? "sabbat" : !specialPagar && sg > 1000 && r < 0.2 ? "fasta" : r < 0.6 ? "bibel" : "bon";
+          // Ungefär 18 % sabbat, 18 % fasta och resten Bibeln och bönen (32 % var).
+          const typ: Gava["typ"] =
+            !specialPagar && sg > 300 && r < 0.18 ? "sabbat" : !specialPagar && sg > 600 && r < 0.36 ? "fasta" : r < 0.68 ? "bibel" : "bon";
           t.gavor.push({ typ, x: t.W + 20, y: Math.random() < 0.45 ? MARK - 118 : MARK - 28 });
         }
         t.nastaGava = t.W + (2.8 + Math.random() * 2.4) * t.fart;
