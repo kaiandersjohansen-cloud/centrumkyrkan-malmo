@@ -10,8 +10,9 @@ import { lasLatt, skicka, sparaLatt, type Spelhandelse } from "@/components/adve
 // All spellogik ligger i en ref som uppdateras i requestAnimationFrame; React-state
 // används bara för det som visas runt spelet (start, meddelanden, slut).
 
-const H = 320; // logisk höjd, bredden anpassas efter skärmen
-const MARK = H - 58; // markens y-koordinat
+const H = 400; // logisk höjd, bredden anpassas efter skärmen
+const MARK = H - 138; // markens y-koordinat; under marken visas meddelandena
+const MEDD_TOPP = MARK + 36; // där meddelanderutan börjar i spelplanen
 const STA = 66; // lärjungens höjd stående
 const DUCK = 40; // lärjungens höjd duckande
 const HOPP = 790;
@@ -408,7 +409,8 @@ export default function Spel() {
       if (!canvas || !ram || !ctx) return;
       const cssW = ram.clientWidth;
       // I mobilen visas en bredare bit av vägen så att man hinner se hindren.
-      const cssH = cssW < 640 ? Math.round(cssW * 0.72) : Math.round(Math.min(cssW * 0.46, 440));
+      // Spelplanen är lite högre än himlen så att meddelandena får plats på vägen nedanför figurerna.
+      const cssH = cssW < 640 ? Math.round(cssW * 0.72 * (H / 320)) : Math.round(Math.min(cssW * 0.46, 440) * (H / 320));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.style.height = `${cssH}px`;
       canvas.width = Math.round(cssW * dpr);
@@ -1377,7 +1379,7 @@ export default function Spel() {
         ctx!.textAlign = "center";
         ctx!.textBaseline = "middle";
         const bredd = ctx!.measureText(status.text).width + 28;
-        const cy = MARK + 30;
+        const cy = MARK + 20;
         ctx!.fillStyle = status.farg;
         ctx!.beginPath();
         if ("roundRect" in ctx!) ctx!.roundRect(W / 2 - bredd / 2, cy - 15, bredd, 30, 15);
@@ -1458,6 +1460,9 @@ export default function Spel() {
   return (
     <div>
       <style>{`
+        .spel-medd { font-size: 16px; }
+        @media (max-width: 639px) { .spel-medd { font-size: 12.5px; } }
+        @media (max-width: 360px) { .spel-medd { font-size: 11px; padding: 3px 9px !important; line-height: 1.25 !important; } }
         .spel-overlagg > :first-child { margin-top: auto !important; }
         .spel-overlagg > :last-child { margin-bottom: auto !important; }
         @media (max-width: 639px) {
@@ -1496,6 +1501,44 @@ export default function Spel() {
           >
             ❚❚
           </button>
+        )}
+
+        {/* Meddelanden visas på vägen nedanför Jesus och lärjungen, så att fingrarna inte täcker dem. */}
+        {meddelande && (lage === "spelar" || lage === "paus" || lage === "nedrakning") && (
+          <div
+            aria-live="polite"
+            style={{ position: "absolute", left: "3%", right: "3%", top: `${(MEDD_TOPP / H) * 100}%`, bottom: "1.5%", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}
+          >
+            <div
+              className="spel-medd"
+              style={{
+                maxWidth: 640,
+                maxHeight: "100%",
+                overflow: "hidden",
+                background:
+                  meddelande.typ === "aj"
+                    ? "rgba(120, 40, 40, 0.94)"
+                    : meddelande.typ === "ljus"
+                      ? "rgba(90, 55, 130, 0.95)"
+                      : meddelande.typ === "tjana"
+                        ? "rgba(150, 50, 70, 0.95)"
+                        : meddelande.typ === "sabbat"
+                          ? "rgba(40, 90, 110, 0.95)"
+                          : meddelande.typ === "fasta"
+                            ? "rgba(150, 105, 20, 0.95)"
+                            : "rgba(255, 246, 220, 0.96)",
+                color: meddelande.typ === "kraft" ? "#2a2140" : "#fbf6ea",
+                borderRadius: 10,
+                padding: "5px 12px",
+                textAlign: "center",
+                lineHeight: 1.3,
+                boxShadow: "0 2px 10px rgba(0,0,0,0.25)",
+              }}
+            >
+              <div style={{ fontWeight: 600 }}>{meddelande.text}</div>
+              {meddelande.ref && <div style={{ fontSize: "0.86em", opacity: 0.85, marginTop: 1 }}>{meddelande.ref}</div>}
+            </div>
+          </div>
         )}
 
         {lage === "nedrakning" && (
@@ -1653,43 +1696,6 @@ export default function Spel() {
           ▼ Ducka
         </button>
       </div>
-
-      {/* Meddelanden visas under knapparna, så att varken spelplanen eller knapparna påverkas. */}
-      {(lage === "spelar" || lage === "paus" || lage === "nedrakning") && (
-        <div aria-live="polite" style={{ minHeight: 88, marginTop: 10, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>
-          {meddelande && (
-            <div
-              style={{
-                width: "100%",
-                maxWidth: 620,
-                background:
-                  meddelande.typ === "aj"
-                    ? "rgba(120, 40, 40, 0.92)"
-                    : meddelande.typ === "ljus"
-                      ? "rgba(90, 55, 130, 0.95)"
-                      : meddelande.typ === "tjana"
-                        ? "rgba(150, 50, 70, 0.95)"
-                        : meddelande.typ === "sabbat"
-                          ? "rgba(40, 90, 110, 0.95)"
-                          : meddelande.typ === "fasta"
-                            ? "rgba(150, 105, 20, 0.95)"
-                            : "#fff6dc",
-                border: meddelande.typ === "kraft" ? "1px solid #e6d29a" : "none",
-                color: meddelande.typ === "kraft" ? "#2a2140" : "#fbf6ea",
-                borderRadius: 12,
-                padding: "9px 14px",
-                textAlign: "center",
-                fontSize: 14.5,
-                lineHeight: 1.4,
-              }}
-            >
-              <div style={{ fontWeight: 600 }}>{meddelande.text}</div>
-              {meddelande.ref && <div style={{ fontSize: 12.5, opacity: 0.8, marginTop: 2 }}>{meddelande.ref}</div>}
-            </div>
-          )}
-        </div>
-      )}
-
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
         <button
