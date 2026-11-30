@@ -67,6 +67,9 @@ export default function AdventsspelPage() {
               Ju längre du går, desto svårare blir vägen. De fyra adventsljusen tänds längs vägen, och vid 7000 steg syns stjärnan. Där kan du fortsätta från om kraften tar slut. Efter 7777 steg kommer du fram till stallet.
             </li>
             <li>Pausa när som helst med ❚❚ uppe till höger, Esc eller P.</li>
+            <li>
+              <strong style={{ color: text }}>Lätt väg</strong> 🧒 – välj den på startskärmen för lugnare tempo och kraft som räcker längre. Bra för barn!
+            </li>
           </ul>
           <p style={{ margin: "18px 0 0", fontSize: 13 }}>
             <Link href="/#verktyg" style={{ color: dampad, borderBottom: "1px solid oklch(89% 0.008 80)" }}>

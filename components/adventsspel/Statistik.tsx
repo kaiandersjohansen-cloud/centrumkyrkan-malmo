@@ -8,6 +8,7 @@ import Link from "next/link";
 type Svar = {
   totalt: Record<string, number>;
   unika: Record<string, number>;
+  lattUnika?: Record<string, number>;
   perDag: { dag: string; antal: Record<string, number>; unika: Record<string, number> }[];
 };
 
@@ -80,6 +81,7 @@ export default function Statistik() {
                 <tr>
                   <th style={rubrikCell}>Händelse</th>
                   <th style={{ ...rubrikCell, textAlign: "right" }}>Olika enheter</th>
+                  <th style={{ ...rubrikCell, textAlign: "right" }}>Varav lätt väg</th>
                   <th style={{ ...rubrikCell, textAlign: "right" }}>Antal gånger</th>
                 </tr>
               </thead>
@@ -88,6 +90,7 @@ export default function Statistik() {
                   <tr key={r.nyckel}>
                     <td style={cell}>{r.namn}</td>
                     <td style={tal}>{data.unika[r.nyckel] ?? 0}</td>
+                    <td style={tal}>{r.nyckel === "oppna" || r.nyckel === "dela" ? "–" : (data.lattUnika?.[r.nyckel] ?? 0)}</td>
                     <td style={tal}>{data.totalt[r.nyckel] ?? 0}</td>
                   </tr>
                 ))}

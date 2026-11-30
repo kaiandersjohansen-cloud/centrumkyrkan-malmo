@@ -14,7 +14,7 @@ const UNIKA: Handelse[] = ["oppna", "start", "ljus1", "ljus2", "ljus3", "ljus4",
 
 const idag = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm" }).format(new Date());
 
-export async function registrera(typ: Handelse, enhet: string): Promise<void> {
+export async function registrera(typ: Handelse, enhet: string, latt = false): Promise<void> {
   const dag = `${P}dag:${idag()}`;
   const kommandon: (string | number)[][] = [
     ["INCR", `${P}antal:${typ}`],
@@ -24,6 +24,10 @@ export async function registrera(typ: Handelse, enhet: string): Promise<void> {
   if (UNIKA.includes(typ)) {
     kommandon.push(["PFADD", `${P}unika:${typ}`, enhet]);
     kommandon.push(["PFADD", `${dag}:unika:${typ}`, enhet], ["EXPIRE", `${dag}:unika:${typ}`, 120 * 86_400]);
+  }
+  // Lätt väg räknas också för sig, så att resultaten går att skilja åt.
+  if (latt) {
+    kommandon.push(["INCR", `${P}latt:antal:${typ}`], ["PFADD", `${P}latt:unika:${typ}`, enhet]);
   }
   await pipeline(kommandon);
 }
@@ -51,17 +55,21 @@ export async function publikStatistik(): Promise<{ spelare: number; framme: numb
 
 export type DagStatistik = { dag: string; antal: Record<string, number>; unika: Record<string, number> };
 
-export async function fullStatistik(dagar = 21): Promise<{ totalt: Record<string, number>; unika: Record<string, number>; perDag: DagStatistik[] }> {
-  const totalSvar = (await pipeline([...HANDELSER.map((h) => ["GET", `${P}antal:${h}`]), ...HANDELSER.map((h) => ["PFCOUNT", `${P}unika:${h}`])])) as (
-    | string
-    | number
-    | null
-  )[];
+export async function fullStatistik(
+  dagar = 21,
+): Promise<{ totalt: Record<string, number>; unika: Record<string, number>; lattUnika: Record<string, number>; perDag: DagStatistik[] }> {
+  const totalSvar = (await pipeline([
+    ...HANDELSER.map((h) => ["GET", `${P}antal:${h}`]),
+    ...HANDELSER.map((h) => ["PFCOUNT", `${P}unika:${h}`]),
+    ...HANDELSER.map((h) => ["PFCOUNT", `${P}latt:unika:${h}`]),
+  ])) as (string | number | null)[];
   const totalt: Record<string, number> = {};
   const unika: Record<string, number> = {};
+  const lattUnika: Record<string, number> = {};
   HANDELSER.forEach((h, i) => {
     totalt[h] = Number(totalSvar[i] ?? 0);
     unika[h] = Number(totalSvar[HANDELSER.length + i] ?? 0);
+    lattUnika[h] = Number(totalSvar[2 * HANDELSER.length + i] ?? 0);
   });
 
   const datum: string[] = [];
@@ -82,5 +90,5 @@ export async function fullStatistik(dagar = 21): Promise<{ totalt: Record<string
     const u = { oppna: Number(svar[i * 4 + 1] ?? 0), start: Number(svar[i * 4 + 2] ?? 0), framme: Number(svar[i * 4 + 3] ?? 0) };
     if (Object.keys(antal).length) perDag.push({ dag: d, antal, unika: u });
   });
-  return { totalt, unika, perDag };
+  return { totalt, unika, lattUnika, perDag };
 }

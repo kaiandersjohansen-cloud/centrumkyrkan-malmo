@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { startaMusik, type Musik } from "@/components/adventsspel/musik";
 import Dela from "@/components/adventsspel/Dela";
-import { skicka, type Spelhandelse } from "@/components/adventsspel/statistik";
+import { lasLatt, skicka, sparaLatt, type Spelhandelse } from "@/components/adventsspel/statistik";
 
 // "Följ Jesus" – ett enkelt adventsspel. Lärjungen följer Jesus genom natten mot
 // stjärnan. Hoppa över stenar, ducka för moln och hämta ny kraft i Bibeln och bönen.
@@ -81,6 +81,7 @@ type Tillstand = {
   hoppStart: number;
   handledning: number; // 2 = visa "Hoppa!", 1 = visa "Ducka!", 0 = klart
   stjarnanPasserad: boolean;
+  latt: boolean; // "Lätt väg": 80 % fart och halva kraftförlusten
   skadadTill: number;
   sabbatTill: number;
   tjanaTill: number;
@@ -130,6 +131,7 @@ function nyttTillstand(W: number): Tillstand {
     hoppStart: 0,
     handledning: 0,
     stjarnanPasserad: false,
+    latt: false,
     skadadTill: 0,
     sabbatTill: 0,
     tjanaTill: 0,
@@ -168,6 +170,21 @@ export default function Spel() {
   const [resultat, setResultat] = useState({ steg: 0, ljus: 0, kontroll: 0 });
   const [nedrakning, setNedrakning] = useState(3);
   const visadHandledning = useRef(false);
+  const [latt, setLatt] = useState(false);
+  const lattRef = useRef(false);
+
+  useEffect(() => {
+    const sparat = lasLatt();
+    lattRef.current = sparat;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage finns bara i webbläsaren
+    setLatt(sparat);
+  }, []);
+
+  function valjLatt(v: boolean) {
+    lattRef.current = v;
+    setLatt(v);
+    sparaLatt(v);
+  }
   const [basta, setBasta] = useState(0);
   const meddelandeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const musik = useRef<Musik | null>(null);
@@ -247,10 +264,11 @@ export default function Spel() {
       visadHandledning.current = true;
       ny.handledning = 2;
     }
+    ny.latt = lattRef.current;
     s.current = { ...ny, igang: true };
     setMeddelande(null);
     setLage("spelar");
-    skicka("start");
+    skicka("start", lattRef.current);
   }, []);
 
   const hoppa = useCallback(() => {
@@ -399,7 +417,7 @@ export default function Spel() {
       const fest = t.tid < t.festTill;
       const lugnMal = tjanar ? 0 : fest ? 0.3 : kyrkaSyns ? 0.45 : t.tid < t.sabbatTill ? 0.55 : 1;
       t.lugn += (lugnMal - t.lugn) * Math.min(1, dt * (tjanar ? 7 : 2.5));
-      t.fart = (240 + 250 * Math.pow(p, 0.8)) * t.lugn;
+      t.fart = (240 + 250 * Math.pow(p, 0.8)) * t.lugn * (t.latt ? 0.8 : 1);
       const dx = t.fart * dt;
       t.dist += dx;
 
@@ -411,7 +429,7 @@ export default function Spel() {
       if (t.py === 0) t.vy = 0;
 
       // Kraften tar långsamt slut, och fortare ju längre man kommer.
-      if (t.tid > t.sabbatTill && !tjanar && !fest) t.kraft = Math.max(0, t.kraft - (1.8 + 1.0 * p) * dt);
+      if (t.tid > t.sabbatTill && !tjanar && !fest) t.kraft = Math.max(0, t.kraft - (1.8 + 1.0 * p) * (t.latt ? 0.5 : 1) * dt);
 
       // Nya hinder och gåvor.
       for (const h of t.hinder) h.x -= dx;
@@ -572,7 +590,7 @@ export default function Spel() {
       }
       if (t.ljus < LJUS.length && nu >= LJUS[t.ljus].steg) {
         t.ljus += 1;
-        skicka(`ljus${t.ljus}` as Spelhandelse);
+        skicka(`ljus${t.ljus}` as Spelhandelse, t.latt);
         const sista = t.ljus === LJUS.length;
         visa({ text: sista ? "Kärlekens ljus är tänt – stallet är inte långt borta!" : `${LJUS[t.ljus - 1].namn} är tänt!`, ref: `${t.ljus} av 4 adventsljus`, typ: "ljus" }, 3200);
       }
@@ -588,7 +606,7 @@ export default function Spel() {
       if (t.dist >= MAL_DIST) {
         t.dist = MAL_DIST;
         t.ankomst = t.tid;
-        skicka("framme");
+        skicka("framme", t.latt);
         setTimeout(hamtaRakning, 1500);
         t.py = 0;
         t.vy = 0;
@@ -974,6 +992,13 @@ export default function Spel() {
       ctx!.font = "600 12px system-ui, sans-serif";
       ctx!.fillStyle = "#f4ead8";
       ctx!.fillText("Kraft", 14, 20);
+      if (t.latt) {
+        ctx!.font = "600 11px system-ui, sans-serif";
+        ctx!.fillStyle = "#9fd8a8";
+        ctx!.fillText("Lätt väg", 176, 20);
+        ctx!.font = "600 12px system-ui, sans-serif";
+        ctx!.fillStyle = "#f4ead8";
+      }
       ctx!.fillStyle = "rgba(255,255,255,0.18)";
       ctx!.fillRect(56, 13, 110, 12);
       ctx!.fillStyle = t.kraft > 35 ? "#e9c46a" : "#e76f51";
@@ -1102,6 +1127,7 @@ export default function Spel() {
           .spel-overlagg h2 { font-size: 21px !important; margin-bottom: 4px !important; }
           .spel-overlagg p { font-size: 13.5px !important; }
           .spel-stor { margin-top: 8px !important; padding: 10px 24px !important; font-size: 15px !important; }
+          .spel-dolj-mobil { display: none !important; }
         }
       `}</style>
       {rakning && rakning.spelare > 0 && (
@@ -1144,11 +1170,38 @@ export default function Spel() {
 
         {lage === "start" && (
           <div className="spel-overlagg" style={overlagg}>
-            <p style={{ margin: 0, fontSize: 12, letterSpacing: ".14em", textTransform: "uppercase", color: "#e9c46a", fontWeight: 600 }}>Ett adventsspel</p>
+            <p className="spel-dolj-mobil" style={{ margin: 0, fontSize: 12, letterSpacing: ".14em", textTransform: "uppercase", color: "#e9c46a", fontWeight: 600 }}>Ett adventsspel</p>
             <h2 style={{ fontFamily: "var(--font-lora), serif", fontSize: 30, fontWeight: 500, margin: "6px 0 8px" }}>Följ Jesus</h2>
-            <p style={{ margin: 0, maxWidth: 420, fontSize: 14.5, lineHeight: 1.5, opacity: 0.92 }}>
+            <p className="spel-dolj-mobil" style={{ margin: 0, maxWidth: 420, fontSize: 14.5, lineHeight: 1.5, opacity: 0.92 }}>
               Gå efter Jesus genom natten mot stjärnan och stallet, {MAL} steg bort. Hoppa över stenarna, ducka för molnen och hämta ny kraft i Bibeln 📖 och bönen 🙏.
             </p>
+            <div role="group" aria-label="Välj väg" style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap", justifyContent: "center" }}>
+              {[
+                { v: false, text: "Vanlig väg" },
+                { v: true, text: "Lätt väg 🧒" },
+              ].map((o) => (
+                <button
+                  key={o.text}
+                  type="button"
+                  aria-pressed={latt === o.v}
+                  onClick={() => valjLatt(o.v)}
+                  style={{
+                    background: latt === o.v ? "#fbf6ea" : "transparent",
+                    color: latt === o.v ? "#2a2140" : "#fbf6ea",
+                    border: "1.5px solid rgba(251,246,234,0.6)",
+                    borderRadius: 100,
+                    padding: "7px 16px",
+                    fontSize: 14,
+                    fontWeight: 600,
+                    fontFamily: "var(--font-public-sans), sans-serif",
+                    cursor: "pointer",
+                  }}
+                >
+                  {o.text}
+                </button>
+              ))}
+            </div>
+            <p style={{ margin: "6px 0 0", fontSize: 12.5, opacity: 0.8 }}>{latt ? "Lugnare tempo och kraften räcker längre – bra för barn." : "Vägen blir svårare ju längre du går."}</p>
             <button type="button" onClick={() => starta()} className="spel-stor" style={storKnapp}>
               Börja gå
             </button>
@@ -1218,6 +1271,13 @@ export default function Spel() {
                 text={`Jag följde Jesus ${resultat.steg} steg och tände ${resultat.ljus} av 4 adventsljus i adventsspelet Följ Jesus! 🌟 Klarar du hela vägen till stallet?`}
               />
             </div>
+            <button
+              type="button"
+              onClick={() => valjLatt(!latt)}
+              style={{ marginTop: 10, background: "none", border: "none", color: "#fbf6ea", fontSize: 13, fontFamily: "var(--font-public-sans), sans-serif", textDecoration: "underline", cursor: "pointer", opacity: 0.8 }}
+            >
+              {latt ? "Byt till vanlig väg" : "Byt till lätt väg 🧒"}
+            </button>
           </div>
         )}
       </div>
