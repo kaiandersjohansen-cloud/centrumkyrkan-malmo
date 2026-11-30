@@ -26,7 +26,7 @@ export default function AdventsspelPage() {
           <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: ".14em", textTransform: "uppercase", color: lila, margin: "0 0 6px" }}>Centrumkyrkan Malmö · Advent</p>
           <h1 style={{ fontFamily: "var(--font-lora), serif", fontSize: "clamp(32px, 6vw, 46px)", fontWeight: 500, margin: "0 0 8px" }}>Följ Jesus</h1>
           <p style={{ fontSize: 15.5, color: dampad, margin: "0 auto", maxWidth: 560, lineHeight: 1.55 }}>
-            Följ Jesus genom adventsnatten mot stjärnan. Hur många adventsljus hinner du tända?
+            Följ Jesus genom adventsnatten mot stjärnan. Klarar du hela vägen fram till stallet – 7777 steg bort?
           </p>
         </header>
 
@@ -44,7 +44,13 @@ export default function AdventsspelPage() {
             <li>
               <strong style={{ color: text }}>Hämta ny kraft</strong> i Bibeln 📖 och bönen 🙏. Med lite kraft halkar du efter Jesus.
             </li>
-            <li>De fyra adventsljusen tänds längs vägen: hoppets, fridens, glädjens och kärlekens ljus.</li>
+            <li>
+              <strong style={{ color: text }}>Sabbat</strong> 🛌 ger dubbel kraft, och allt lugnar ner sig en stund.
+            </li>
+            <li>
+              <strong style={{ color: text }}>Fasta</strong> 🍽️ gör att du lyser och blinkar – en stund kan inget stoppa dig.
+            </li>
+            <li>Ju längre du går, desto svårare blir vägen. De fyra adventsljusen tänds längs vägen, och efter 7777 steg kommer du fram till stallet.</li>
           </ul>
           <p style={{ margin: "18px 0 0", fontSize: 13 }}>
             <Link href="/#verktyg" style={{ color: dampad, borderBottom: "1px solid oklch(89% 0.008 80)" }}>
