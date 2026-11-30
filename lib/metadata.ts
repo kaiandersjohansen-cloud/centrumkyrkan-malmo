@@ -10,6 +10,7 @@ export const OG_BILDER = {
   bordsbon: { url: "/images/og/bordsbon.jpg", width: 1200, height: 630, alt: "Vår bordsbön" },
   bordssamtal: { url: "/images/og/bordssamtal.jpg", width: 1200, height: 630, alt: "Bordssamtal" },
   samtalskort: { url: "/images/og/samtalskort.jpg", width: 1200, height: 630, alt: "Samtalskort för barnfamiljer" },
+  adventsspel: { url: "/images/og/adventsspel.jpg", width: 1200, height: 630, alt: "Följ Jesus – ett adventsspel" },
 };
 
 type OgBild = (typeof OG_BILDER)[keyof typeof OG_BILDER];

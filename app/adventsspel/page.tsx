@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { sidMetadata } from "@/lib/metadata";
+import { OG_BILDER, sidMetadata } from "@/lib/metadata";
 import Spel from "@/components/adventsspel/Spel";
 
 export const metadata: Metadata = sidMetadata({
   title: "Följ Jesus – ett adventsspel – Centrumkyrkan Malmö",
   description: "Följ Jesus genom natten mot stjärnan. Hoppa över stenarna, ducka för molnen och hämta ny kraft i Bibeln och bönen.",
   path: "/adventsspel",
+  image: OG_BILDER.adventsspel,
   index: false,
 });
 

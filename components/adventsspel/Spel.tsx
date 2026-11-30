@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { startaMusik, type Musik } from "@/components/adventsspel/musik";
+import Dela from "@/components/adventsspel/Dela";
 
 // "Följ Jesus" – ett enkelt adventsspel. Lärjungen följer Jesus genom natten mot
 // stjärnan. Hoppa över stenar, ducka för moln och hämta ny kraft i Bibeln och bönen.
@@ -930,6 +931,9 @@ export default function Spel() {
             <button type="button" onClick={starta} style={storKnapp}>
               Gå vägen igen
             </button>
+            <div style={{ marginTop: 12 }}>
+              <Dela ljus knappText="Dela att du kom fram" text={`Jag följde Jesus hela vägen fram till stallet – ${resultat.steg} steg! ⭐ Klarar du det också?`} />
+            </div>
           </div>
         )}
 
@@ -944,6 +948,13 @@ export default function Spel() {
             <button type="button" onClick={starta} style={storKnapp}>
               Försök igen
             </button>
+            <div style={{ marginTop: 12 }}>
+              <Dela
+                ljus
+                knappText="Dela ditt resultat"
+                text={`Jag följde Jesus ${resultat.steg} steg och tände ${resultat.ljus} av 4 adventsljus i adventsspelet Följ Jesus! 🌟 Klarar du hela vägen till stallet?`}
+              />
+            </div>
           </div>
         )}
       </div>
@@ -998,6 +1009,9 @@ export default function Spel() {
           {musikPa ? "🔊 Stäng av musiken" : "🎵 Spela musik"}
         </button>
         <span style={{ fontSize: 12.5, color: "oklch(45% 0.015 50)" }}>Stilla natt (Franz Gruber, 1818)</span>
+      </div>
+      <div style={{ marginTop: 14 }}>
+        <Dela knappText="Dela spelet" text="Testa adventsspelet Följ Jesus från Centrumkyrkan Malmö! 🌟 Klarar du hela vägen fram till stallet?" />
       </div>
     </div>
   );
