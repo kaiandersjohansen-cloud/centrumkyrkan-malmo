@@ -603,6 +603,10 @@ export default function Spel() {
       }
 
       if (t.nastaHinder <= t.W && t.gavor.some((g) => Math.abs(g.x - (t.W + 20)) < 110)) t.nastaHinder += 120;
+      // Inga hinder eller gåvor precis vid de stora adventsljusen vid vägen.
+      const ljusNara = LJUS.some((l) => Math.abs(t.basPx + l.steg * STEG_PX - t.dist - (t.W + 40)) < 110);
+      if (t.nastaHinder <= t.W && ljusNara) t.nastaHinder += 120;
+      if (t.nastaGava <= t.W && ljusNara) t.nastaGava += 120;
       if (t.nastaHinder <= t.W) {
         if (!narMalet && t.tid > t.sabbatTill) {
           const moln = t.handledning === 1 || (t.handledning === 0 && steg(t.dist) > 150 && Math.random() < 0.25 + 0.25 * p);
@@ -929,6 +933,54 @@ export default function Spel() {
         ctx!.fillText(text, cx, cy + 0.5);
         ctx!.globalAlpha = 1;
       };
+
+      // De stora adventsljusen vid vägen. Ljuset tänds när man går förbi det.
+      LJUS.forEach((l, i) => {
+        const x = t.basPx + l.steg * STEG_PX - t.dist;
+        if (x < -80 || x > W + 80) return;
+        const tant = t.ljus > i;
+        if (tant) {
+          const sken = ctx!.createRadialGradient(x, MARK - 128, 4, x, MARK - 128, 110);
+          sken.addColorStop(0, "rgba(255,214,120,0.55)");
+          sken.addColorStop(1, "rgba(255,214,120,0)");
+          ctx!.fillStyle = sken;
+          ctx!.fillRect(x - 110, MARK - 238, 220, 230);
+        }
+        // Ljusstake
+        ctx!.fillStyle = "#b08a3c";
+        ctx!.beginPath();
+        ctx!.ellipse(x, MARK - 3, 26, 6, 0, 0, Math.PI * 2);
+        ctx!.fill();
+        ctx!.fillRect(x - 5, MARK - 14, 10, 12);
+        ctx!.beginPath();
+        ctx!.ellipse(x, MARK - 15, 20, 5, 0, 0, Math.PI * 2);
+        ctx!.fill();
+        // Ljuset
+        ctx!.fillStyle = "#7b4f9e";
+        ctx!.fillRect(x - 12, MARK - 112, 24, 98);
+        ctx!.fillStyle = "rgba(255,255,255,0.18)";
+        ctx!.fillRect(x - 8, MARK - 110, 5, 94);
+        ctx!.strokeStyle = "#2b2116";
+        ctx!.lineWidth = 2;
+        ctx!.beginPath();
+        ctx!.moveTo(x, MARK - 112);
+        ctx!.lineTo(x, MARK - 120);
+        ctx!.stroke();
+        if (tant) {
+          const fladder = Math.sin(t.tid * 11 + i) * 1.2;
+          ctx!.fillStyle = "#ffcf5a";
+          ctx!.beginPath();
+          ctx!.ellipse(x + fladder * 0.4, MARK - 130, 7 + fladder * 0.3, 14, 0, 0, Math.PI * 2);
+          ctx!.fill();
+          ctx!.fillStyle = "#fff4c8";
+          ctx!.beginPath();
+          ctx!.ellipse(x, MARK - 126, 3, 7, 0, 0, Math.PI * 2);
+          ctx!.fill();
+        }
+        ctx!.textAlign = "center";
+        ctx!.textBaseline = "middle";
+        etikett(tant ? `🕯️ ${l.namn}` : l.namn, x, MARK - 162);
+      });
 
       // Kyrkan vid vägen.
       for (const k of t.kyrkor) {
