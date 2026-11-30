@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { startaMusik, type Musik } from "@/components/adventsspel/musik";
 
 // "Följ Jesus" – ett enkelt adventsspel. Lärjungen följer Jesus genom natten mot
 // stjärnan. Hoppa över stenar, ducka för moln och hämta ny kraft i Bibeln och bönen.
@@ -132,6 +133,33 @@ export default function Spel() {
   const [resultat, setResultat] = useState({ steg: 0, ljus: 0 });
   const [basta, setBasta] = useState(0);
   const meddelandeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const musik = useRef<Musik | null>(null);
+  const [musikPa, setMusikPa] = useState(false);
+
+  // Musiken startas bara när man själv trycker på knappen.
+  function vaxlaMusik() {
+    if (musik.current) {
+      musik.current.stoppa();
+      musik.current = null;
+      setMusikPa(false);
+    } else {
+      musik.current = startaMusik();
+      setMusikPa(Boolean(musik.current));
+    }
+  }
+
+  useEffect(() => {
+    function synlighet() {
+      if (document.hidden) musik.current?.pausa();
+      else musik.current?.fortsatt();
+    }
+    document.addEventListener("visibilitychange", synlighet);
+    return () => {
+      document.removeEventListener("visibilitychange", synlighet);
+      musik.current?.stoppa();
+      musik.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -948,6 +976,28 @@ export default function Spel() {
         >
           ▼ Ducka
         </button>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
+        <button
+          type="button"
+          onClick={vaxlaMusik}
+          aria-pressed={musikPa}
+          style={{
+            background: musikPa ? "#2c2a5c" : "white",
+            color: musikPa ? "#fbf6ea" : "#2c2a5c",
+            border: "1.5px solid #cfc6dc",
+            borderRadius: 100,
+            padding: "8px 18px",
+            fontSize: 14,
+            fontWeight: 600,
+            fontFamily: "var(--font-public-sans), sans-serif",
+            cursor: "pointer",
+          }}
+        >
+          {musikPa ? "🔊 Stäng av musiken" : "🎵 Spela musik"}
+        </button>
+        <span style={{ fontSize: 12.5, color: "oklch(45% 0.015 50)" }}>Stilla natt (Franz Gruber, 1818)</span>
       </div>
     </div>
   );
