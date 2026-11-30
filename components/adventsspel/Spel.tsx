@@ -1620,42 +1620,6 @@ export default function Spel() {
         )}
       </div>
 
-      {/* Meddelanden visas under spelplanen så att de aldrig döljer det som kommer. */}
-      {(lage === "spelar" || lage === "paus" || lage === "nedrakning") && (
-        <div aria-live="polite" style={{ minHeight: 64, marginTop: 10, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          {meddelande && (
-            <div
-              style={{
-                width: "100%",
-                maxWidth: 620,
-                background:
-                  meddelande.typ === "aj"
-                    ? "rgba(120, 40, 40, 0.92)"
-                    : meddelande.typ === "ljus"
-                      ? "rgba(90, 55, 130, 0.95)"
-                      : meddelande.typ === "tjana"
-                        ? "rgba(150, 50, 70, 0.95)"
-                        : meddelande.typ === "sabbat"
-                          ? "rgba(40, 90, 110, 0.95)"
-                          : meddelande.typ === "fasta"
-                            ? "rgba(150, 105, 20, 0.95)"
-                            : "#fff6dc",
-                border: meddelande.typ === "kraft" ? "1px solid #e6d29a" : "none",
-                color: meddelande.typ === "kraft" ? "#2a2140" : "#fbf6ea",
-                borderRadius: 12,
-                padding: "9px 14px",
-                textAlign: "center",
-                fontSize: 14.5,
-                lineHeight: 1.4,
-              }}
-            >
-              <div style={{ fontWeight: 600 }}>{meddelande.text}</div>
-              {meddelande.ref && <div style={{ fontSize: 12.5, opacity: 0.8, marginTop: 2 }}>{meddelande.ref}</div>}
-            </div>
-          )}
-        </div>
-      )}
-
       <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
         <button
           type="button"
@@ -1689,6 +1653,43 @@ export default function Spel() {
           ▼ Ducka
         </button>
       </div>
+
+      {/* Meddelanden visas under knapparna, så att varken spelplanen eller knapparna påverkas. */}
+      {(lage === "spelar" || lage === "paus" || lage === "nedrakning") && (
+        <div aria-live="polite" style={{ minHeight: 88, marginTop: 10, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>
+          {meddelande && (
+            <div
+              style={{
+                width: "100%",
+                maxWidth: 620,
+                background:
+                  meddelande.typ === "aj"
+                    ? "rgba(120, 40, 40, 0.92)"
+                    : meddelande.typ === "ljus"
+                      ? "rgba(90, 55, 130, 0.95)"
+                      : meddelande.typ === "tjana"
+                        ? "rgba(150, 50, 70, 0.95)"
+                        : meddelande.typ === "sabbat"
+                          ? "rgba(40, 90, 110, 0.95)"
+                          : meddelande.typ === "fasta"
+                            ? "rgba(150, 105, 20, 0.95)"
+                            : "#fff6dc",
+                border: meddelande.typ === "kraft" ? "1px solid #e6d29a" : "none",
+                color: meddelande.typ === "kraft" ? "#2a2140" : "#fbf6ea",
+                borderRadius: 12,
+                padding: "9px 14px",
+                textAlign: "center",
+                fontSize: 14.5,
+                lineHeight: 1.4,
+              }}
+            >
+              <div style={{ fontWeight: 600 }}>{meddelande.text}</div>
+              {meddelande.ref && <div style={{ fontSize: 12.5, opacity: 0.8, marginTop: 2 }}>{meddelande.ref}</div>}
+            </div>
+          )}
+        </div>
+      )}
+
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
         <button
