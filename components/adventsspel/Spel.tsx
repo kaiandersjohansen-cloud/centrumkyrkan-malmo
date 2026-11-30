@@ -507,7 +507,7 @@ export default function Spel() {
           // Fasta kommer efter andra ljuset och sabbat efter tredje (ungefär 12 % var),
           // resten är Bibeln och bönen.
           const typ: Gava["typ"] =
-            !specialPagar && sg >= LJUS[2].steg && r < 0.12 ? "sabbat" : !specialPagar && sg >= LJUS[1].steg && r < 0.24 ? "fasta" : r < 0.62 ? "bibel" : "bon";
+            !specialPagar && sg >= LJUS[2].steg && r < 0.12 ? "sabbat" : !specialPagar && sg >= LJUS[1].steg && r >= 0.12 && r < 0.24 ? "fasta" : r < 0.62 ? "bibel" : "bon";
           t.gavor.push({ typ, x: t.W + 20, y: Math.random() < 0.45 ? MARK - 118 : MARK - 28 });
         }
         t.nastaGava = t.W + (2.8 + Math.random() * 2.4) * t.fart;
