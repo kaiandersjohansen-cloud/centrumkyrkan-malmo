@@ -934,41 +934,6 @@ export default function Spel() {
           role="img"
         />
 
-        {meddelande && lage === "spelar" && (
-          <div
-            aria-live="polite"
-            style={{
-              position: "absolute",
-              left: "50%",
-              top: "26%",
-              transform: "translateX(-50%)",
-              width: "min(88%, 460px)",
-              background:
-                meddelande.typ === "aj"
-                  ? "rgba(120, 40, 40, 0.9)"
-                  : meddelande.typ === "ljus"
-                    ? "rgba(90, 55, 130, 0.94)"
-                    : meddelande.typ === "tjana"
-                      ? "rgba(150, 50, 70, 0.94)"
-                      : meddelande.typ === "sabbat"
-                      ? "rgba(40, 90, 110, 0.94)"
-                      : meddelande.typ === "fasta"
-                        ? "rgba(150, 105, 20, 0.94)"
-                        : "rgba(255, 248, 228, 0.96)",
-              color: meddelande.typ === "kraft" ? "#2a2140" : "#fbf6ea",
-              borderRadius: 12,
-              padding: "9px 14px",
-              textAlign: "center",
-              fontSize: 14,
-              lineHeight: 1.4,
-              pointerEvents: "none",
-            }}
-          >
-            <div style={{ fontWeight: 600 }}>{meddelande.text}</div>
-            {meddelande.ref && <div style={{ fontSize: 12, opacity: 0.8, marginTop: 2 }}>{meddelande.ref}</div>}
-          </div>
-        )}
-
         {lage === "start" && (
           <div className="spel-overlagg" style={overlagg}>
             <p style={{ margin: 0, fontSize: 12, letterSpacing: ".14em", textTransform: "uppercase", color: "#e9c46a", fontWeight: 600 }}>Ett adventsspel</p>
@@ -1047,6 +1012,42 @@ export default function Spel() {
           </div>
         )}
       </div>
+
+      {/* Meddelanden visas under spelplanen så att de aldrig döljer det som kommer. */}
+      {(lage === "spelar" || lage === "paus") && (
+        <div aria-live="polite" style={{ minHeight: 64, marginTop: 10, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          {meddelande && (
+            <div
+              style={{
+                width: "100%",
+                maxWidth: 620,
+                background:
+                  meddelande.typ === "aj"
+                    ? "rgba(120, 40, 40, 0.92)"
+                    : meddelande.typ === "ljus"
+                      ? "rgba(90, 55, 130, 0.95)"
+                      : meddelande.typ === "tjana"
+                        ? "rgba(150, 50, 70, 0.95)"
+                        : meddelande.typ === "sabbat"
+                          ? "rgba(40, 90, 110, 0.95)"
+                          : meddelande.typ === "fasta"
+                            ? "rgba(150, 105, 20, 0.95)"
+                            : "#fff6dc",
+                border: meddelande.typ === "kraft" ? "1px solid #e6d29a" : "none",
+                color: meddelande.typ === "kraft" ? "#2a2140" : "#fbf6ea",
+                borderRadius: 12,
+                padding: "9px 14px",
+                textAlign: "center",
+                fontSize: 14.5,
+                lineHeight: 1.4,
+              }}
+            >
+              <div style={{ fontWeight: 600 }}>{meddelande.text}</div>
+              {meddelande.ref && <div style={{ fontSize: 12.5, opacity: 0.8, marginTop: 2 }}>{meddelande.ref}</div>}
+            </div>
+          )}
+        </div>
+      )}
 
       <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
         <button
