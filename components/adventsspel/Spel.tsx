@@ -59,6 +59,8 @@ type Tiggare = { x: number; hjalpt: boolean };
 type Tillstand = {
   W: number;
   px: number;
+  basPx: number; // lärjungens vanliga plats; px flyttas bara vid ankomsten till stallet
+  ankomst: number; // tidpunkt då man kom fram till stallet (0 = inte än)
   fart: number;
   dist: number;
   kraft: number;
@@ -96,6 +98,8 @@ function nyttTillstand(W: number): Tillstand {
   return {
     W,
     px,
+    basPx: px,
+    ankomst: 0,
     fart: 240,
     dist: 0,
     kraft: 100,
@@ -178,7 +182,8 @@ export default function Spel() {
   // Starta från början, eller från ett tänt adventsljus (kontrollpunkt) med full kraft.
   const starta = useCallback((franLjus = 0) => {
     const ny = nyttTillstand(s.current.W);
-    ny.px = s.current.px;
+    ny.px = s.current.basPx;
+    ny.basPx = s.current.basPx;
     ny.jesusX = ny.px + 120;
     if (franLjus > 0) {
       ny.dist = LJUS[franLjus - 1].steg * STEG_PX;
@@ -262,7 +267,8 @@ export default function Spel() {
       const W = cssW / skala;
       const t = s.current;
       t.W = W;
-      t.px = Math.min(W * (cssW < 640 ? 0.16 : 0.22), 150);
+      t.basPx = Math.min(W * (cssW < 640 ? 0.16 : 0.22), 150);
+      if (!t.ankomst) t.px = t.basPx;
     }
     storlek();
     const ro = new ResizeObserver(storlek);
@@ -275,6 +281,32 @@ export default function Spel() {
       const t = s.current;
       t.tid += dt;
       if (!t.igang) return;
+
+      const avsluta = (framme: boolean) => {
+        t.igang = false;
+        const resultatSteg = steg(t.dist);
+        setResultat({ steg: resultatSteg, ljus: t.ljus });
+        setBasta((b) => {
+          const ny = Math.max(b, resultatSteg);
+          try {
+            localStorage.setItem(BASTA_KEY, String(ny));
+          } catch {}
+          return ny;
+        });
+        setMeddelande(null);
+        setLage(framme ? "framme" : "slut");
+      };
+
+      // Framme vid stallet: allt stannar, lärjungen går fram till krubban och Jesus
+      // väntar där. Efter en stund visas texten.
+      if (t.ankomst > 0) {
+        const stall = t.basPx + 40;
+        t.fart = 0;
+        t.px = Math.min(stall + 30, t.px + 50 * dt);
+        t.jesusX += (stall + 120 - t.jesusX) * Math.min(1, dt * 2);
+        if (t.tid - t.ankomst > 4.5) avsluta(true);
+        return;
+      }
 
       // Svårigheten ökar ju längre man kommer (0 i början, 1 vid stallet).
       const p = Math.min(1, t.dist / MAL_DIST);
@@ -414,29 +446,21 @@ export default function Spel() {
       }
 
       // Jesus går före. Med lite kraft halkar lärjungen efter. Vid stallet stannar han vid dörren.
-      const stallX = t.px + kvar + 40;
+      const stallX = t.basPx + kvar + 40;
       // När man har hjälpt någon stannar Jesus en stund så att man kommer i kapp.
       const vantar = t.tid < t.vantaTill;
       let mal = vantar ? t.px + 95 : t.px + 120 + (1 - t.kraft / 100) * t.W * 0.5;
       if (stallX < t.W + 100) mal = Math.min(mal, stallX + 75);
       t.jesusX += (mal - t.jesusX) * Math.min(1, dt * (vantar ? 2.6 : 1.6));
 
-      const avsluta = (framme: boolean) => {
-        t.igang = false;
-        const resultatSteg = steg(t.dist);
-        setResultat({ steg: resultatSteg, ljus: t.ljus });
-        setBasta((b) => {
-          const ny = Math.max(b, resultatSteg);
-          try {
-            localStorage.setItem(BASTA_KEY, String(ny));
-          } catch {}
-          return ny;
-        });
-        setMeddelande(null);
-        setLage(framme ? "framme" : "slut");
-      };
-      if (t.dist >= MAL_DIST) avsluta(true);
-      else if (t.kraft <= 0) avsluta(false);
+      if (t.dist >= MAL_DIST) {
+        t.dist = MAL_DIST;
+        t.ankomst = t.tid;
+        t.py = 0;
+        t.vy = 0;
+        t.ducka = false;
+        visa({ text: "Ni är framme vid stallet! ⭐", typ: "ljus" }, 4300);
+      } else if (t.kraft <= 0) avsluta(false);
     }
 
     function rita() {
@@ -470,7 +494,7 @@ export default function Spel() {
       ctx!.globalAlpha = 1;
 
       // Betlehemsstjärnan. När stallet syns stannar den över stallet.
-      const stallX = t.px + (MAL_DIST - t.dist) + 40;
+      const stallX = t.basPx + (MAL_DIST - t.dist) + 40;
       const sx = Math.min(W - 70, stallX + 75);
       const sy = 54;
       const glod = ctx!.createRadialGradient(sx, sy, 0, sx, sy, 60);
@@ -942,7 +966,7 @@ export default function Spel() {
         )}
 
         {lage === "framme" && (
-          <div className="spel-overlagg" style={{ ...overlagg, background: "rgba(40, 26, 60, 0.8)" }}>
+          <div className="spel-overlagg" style={{ ...overlagg, background: "linear-gradient(rgba(40, 26, 60, 0.88), rgba(40, 26, 60, 0.62) 65%, rgba(40, 26, 60, 0.25))" }}>
             <p style={{ margin: 0, fontSize: 30 }}>⭐</p>
             <h2 style={{ fontFamily: "var(--font-lora), serif", fontSize: 28, fontWeight: 500, margin: "4px 0 8px" }}>Du har kommit fram till stallet!</h2>
             <p style={{ margin: 0, maxWidth: 440, fontSize: 15, lineHeight: 1.5, opacity: 0.95 }}>
