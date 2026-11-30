@@ -43,7 +43,7 @@ export default function AdventsspelPage() {
           <h2 style={{ fontFamily: "var(--font-lora), serif", fontSize: 20, fontWeight: 500, color: text, margin: "0 0 8px" }}>Så spelar du</h2>
           <ul style={{ margin: 0, paddingLeft: 20 }}>
             <li>
-              <strong style={{ color: text }}>Hoppa</strong> över stenar som tvivel och stolthet: tryck på spelet, ▲ Hoppa eller mellanslag.
+              <strong style={{ color: text }}>Hoppa</strong> över stenar som otro och stolthet: tryck på spelet, ▲ Hoppa eller mellanslag.
             </li>
             <li>
               <strong style={{ color: text }}>Ducka</strong> för moln som oro och stress: håll in ▼ Ducka eller pil ner.

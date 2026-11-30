@@ -29,7 +29,7 @@ export default function AdventsspelBanner({ startad, id = "adventsspel-puff" }: 
           <p style={{ margin: 0, fontSize: 12.5, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: guld }}>Nytt adventsspel</p>
           <h2 style={{ margin: 0, fontFamily: "var(--font-lora), serif", fontSize: 30, fontWeight: 500, lineHeight: 1.15 }}>Följ Jesus</h2>
           <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, opacity: 0.92 }}>
-            Följ Jesus genom adventsnatten – hoppa över tvivel, ducka för oro och hämta kraft i Bibeln och bönen. Klarar du hela vägen fram till stallet?
+            Följ Jesus genom adventsnatten – hoppa över otro, ducka för oro och hämta kraft i Bibeln och bönen. Klarar du hela vägen fram till stallet?
           </p>
           {startad ? (
             <a
