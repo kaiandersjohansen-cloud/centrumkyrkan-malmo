@@ -1260,8 +1260,28 @@ export default function Spel() {
         ljus.addColorStop(1, "rgba(255,236,170,0)");
         ctx!.fillStyle = ljus;
         ctx!.fillRect(g.x - 26, gy - 26, 52, 52);
-        ctx!.font = "24px system-ui, sans-serif";
-        ctx!.fillText(GAVA_EMOJI[g.typ], g.x, gy);
+        if (g.typ === "bibel") {
+          // En tydlig bok med "BIBEL" på omslaget i stället för en emoji.
+          const bx = g.x - 15;
+          const by = gy - 19;
+          ctx!.fillStyle = "#f3ead2";
+          ctx!.fillRect(bx + 4, by + 3, 27, 35);
+          ctx!.fillStyle = "#6e1f22";
+          ctx!.beginPath();
+          if ("roundRect" in ctx!) ctx!.roundRect(bx, by, 28, 38, 3);
+          else ctx!.rect(bx, by, 28, 38);
+          ctx!.fill();
+          ctx!.fillStyle = "#4e1416";
+          ctx!.fillRect(bx, by, 5, 38);
+          ctx!.fillStyle = "#e9c46a";
+          ctx!.fillRect(bx + 15.5, by + 6, 2.5, 13);
+          ctx!.fillRect(bx + 11.5, by + 10, 10.5, 2.5);
+          ctx!.font = "800 7.5px system-ui, sans-serif";
+          ctx!.fillText("BIBEL", bx + 17, by + 29);
+        } else {
+          ctx!.font = "24px system-ui, sans-serif";
+          ctx!.fillText(GAVA_EMOJI[g.typ], g.x, gy);
+        }
       }
 
       // Hinder.
