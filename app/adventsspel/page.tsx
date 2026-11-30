@@ -60,6 +60,9 @@ export default function AdventsspelPage() {
             <li>
               <strong style={{ color: text }}>Stanna och hjälp</strong> 🤲 den som sitter vid vägen genom att ducka. Då väntar Jesus in dig, så att du kommer i kapp.
             </li>
+            <li>
+              <strong style={{ color: text }}>Julgudstjänst</strong> ⛪ – efter fjärde ljuset kommer en kyrka. Hoppa när du är där, så fylls all kraft på och du går nära Jesus resten av vägen. Missar du den kommer en till.
+            </li>
             <li>Ju längre du går, desto svårare blir vägen. De fyra adventsljusen tänds längs vägen, och efter 7777 steg kommer du fram till stallet.</li>
           </ul>
           <p style={{ margin: "18px 0 0", fontSize: 13 }}>

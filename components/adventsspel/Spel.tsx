@@ -56,6 +56,11 @@ type Gava = { typ: "bibel" | "bon" | "sabbat" | "fasta"; x: number; y: number };
 const GAVA_EMOJI: Record<Gava["typ"], string> = { bibel: "📖", bon: "🙏", sabbat: "🛌", fasta: "🍽️" };
 type Stjarna = { x: number; y: number; r: number; fas: number };
 type Tiggare = { x: number; hjalpt: boolean };
+type Kyrka = { x: number; besokt: boolean; missad: boolean };
+
+// Efter fjärde ljuset kommer en kyrka. Missar man den kommer en till.
+const KYRKA_STEG = [6450, 7050];
+const KYRKA_BREDD = 130;
 
 type Tillstand = {
   W: number;
@@ -77,6 +82,9 @@ type Tillstand = {
   visatTips: boolean;
   stenNr: number; // orden på stenar och moln kommer i tur och ordning
   molnNr: number;
+  kyrkor: Kyrka[];
+  kyrkaNr: number; // hur många kyrkor som har dykt upp
+  naraJesus: boolean; // efter julgudstjänsten går man nära Jesus resten av vägen
   fastaTill: number;
   lugn: number; // 1 = vanlig fart, lägre under sabbaten
   tid: number;
@@ -118,6 +126,9 @@ function nyttTillstand(W: number): Tillstand {
     visatTips: false,
     stenNr: 0,
     molnNr: 0,
+    kyrkor: [],
+    kyrkaNr: 0,
+    naraJesus: false,
     fastaTill: 0,
     lugn: 1,
     tid: 0,
@@ -359,6 +370,8 @@ export default function Spel() {
       for (const tg of t.tiggare) tg.x -= dx;
       t.tiggare = t.tiggare.filter((tg) => tg.x > -60);
       t.nastaTiggare -= dx;
+      for (const k of t.kyrkor) k.x -= dx;
+      t.kyrkor = t.kyrkor.filter((k) => k.x + KYRKA_BREDD > -60);
 
       // Ibland sitter någon vid vägen som behöver hjälp. Vägen hålls fri runt omkring.
       // Sabbat, fasta och att stanna och hjälpa ska aldrig överlappa: inget nytt
@@ -368,6 +381,7 @@ export default function Spel() {
         t.tid < t.fastaTill ||
         t.tid < t.vantaTill ||
         t.tiggare.some((tg) => !tg.hjalpt) ||
+        t.kyrkor.some((k) => !k.besokt && !k.missad) ||
         t.gavor.some((g) => g.typ === "sabbat" || g.typ === "fasta");
       if (t.nastaTiggare <= t.W && !narMalet && specialPagar) t.nastaTiggare += 80;
       if (t.nastaTiggare <= t.W && !narMalet) {
@@ -378,6 +392,18 @@ export default function Spel() {
           t.nastaTiggare = t.W + (16 + Math.random() * 12) * t.fart;
         } else t.nastaTiggare += 80;
       }
+      // Kyrkan efter fjärde ljuset: vägen hålls fri runt omkring.
+      if (!t.naraJesus && t.kyrkaNr < KYRKA_STEG.length && steg(t.dist) >= KYRKA_STEG[t.kyrkaNr] && !narMalet) {
+        const fritt = t.hinder.every((h) => h.x < t.W - 220) && t.gavor.every((g) => g.x < t.W - 140) && t.tiggare.every((tg) => tg.hjalpt || tg.x < t.W - 260);
+        if (fritt) {
+          t.kyrkor.push({ x: t.W + 40, besokt: false, missad: false });
+          t.kyrkaNr += 1;
+          t.nastaHinder = Math.max(t.nastaHinder, t.W + 40 + KYRKA_BREDD + 220);
+          t.nastaGava = Math.max(t.nastaGava, t.W + 40 + KYRKA_BREDD + 220);
+          t.nastaTiggare = Math.max(t.nastaTiggare, t.W + 1200);
+        }
+      }
+
       const forstaTiggare = t.tiggare.find((tg) => !tg.hjalpt && tg.x < t.W - 40);
       if (forstaTiggare && !t.visatTips) {
         t.visatTips = true;
@@ -409,6 +435,26 @@ export default function Spel() {
           t.gavor.push({ typ, x: t.W + 20, y: Math.random() < 0.45 ? MARK - 118 : MARK - 28 });
         }
         t.nastaGava = t.W + (2.8 + Math.random() * 2.4) * t.fart;
+      }
+
+      // Hoppa när man är vid kyrkan för att gå på julgudstjänst.
+      for (const k of t.kyrkor) {
+        if (k.besokt || k.missad) continue;
+        const mitt = k.x + KYRKA_BREDD / 2;
+        if (t.py > 30 && Math.abs(mitt - t.px) < KYRKA_BREDD / 2 + 10) {
+          k.besokt = true;
+          t.naraJesus = true;
+          t.kraft = 100;
+          visa({ text: "Julgudstjänst! All kraft är tillbaka – och nu går du nära Jesus.", ref: "”Ära åt Gud i höjden, och på jorden frid åt människor som han har glädje i.” Luk 2:14", typ: "ljus" }, 5000);
+        } else if (mitt < t.px - KYRKA_BREDD / 2 - 10) {
+          k.missad = true;
+          visa(
+            t.kyrkaNr < KYRKA_STEG.length
+              ? { text: "Du missade julgudstjänsten.", ref: "Ingen fara – det kommer en kyrka till längre fram!", typ: "aj" }
+              : { text: "Du missade julgudstjänsten.", ref: "Fortsätt följa Jesus – stallet är nära!", typ: "aj" },
+            3200,
+          );
+        }
       }
 
       // Stanna hos den som behöver hjälp genom att ducka.
@@ -472,7 +518,7 @@ export default function Spel() {
       const stallX = t.basPx + kvar + 40;
       // När man har hjälpt någon stannar Jesus en stund så att man kommer i kapp.
       const vantar = t.tid < t.vantaTill;
-      let mal = vantar ? t.px + 95 : t.px + 120 + (1 - t.kraft / 100) * t.W * 0.5;
+      let mal = vantar ? t.px + 95 : t.naraJesus ? t.px + 85 + (1 - t.kraft / 100) * t.W * 0.15 : t.px + 120 + (1 - t.kraft / 100) * t.W * 0.5;
       if (stallX < t.W + 100) mal = Math.min(mal, stallX + 75);
       t.jesusX += (mal - t.jesusX) * Math.min(1, dt * (vantar ? 2.6 : 1.6));
 
@@ -609,6 +655,65 @@ export default function Spel() {
         ctx!.fillStyle = "#ffffff";
         ctx!.fillText(text, cx, cy + 0.5);
       };
+
+      // Kyrkan vid vägen.
+      for (const k of t.kyrkor) {
+        const x = k.x;
+        const b = MARK;
+        if (k.besokt) {
+          const ljus = ctx!.createRadialGradient(x + 65, b - 60, 5, x + 65, b - 60, 130);
+          ljus.addColorStop(0, "rgba(255,220,150,0.5)");
+          ljus.addColorStop(1, "rgba(255,220,150,0)");
+          ctx!.fillStyle = ljus;
+          ctx!.fillRect(x - 70, b - 190, 270, 200);
+        }
+        // Tornet
+        ctx!.fillStyle = "#e8e0d0";
+        ctx!.fillRect(x + 92, b - 120, 28, 120);
+        ctx!.fillStyle = "#7a2e2a";
+        ctx!.beginPath();
+        ctx!.moveTo(x + 88, b - 120);
+        ctx!.lineTo(x + 106, b - 152);
+        ctx!.lineTo(x + 124, b - 120);
+        ctx!.closePath();
+        ctx!.fill();
+        ctx!.fillStyle = "#e9c46a";
+        ctx!.fillRect(x + 104.5, b - 172, 3, 20);
+        ctx!.fillRect(x + 99, b - 166, 14, 3);
+        // Kyrkans hus
+        ctx!.fillStyle = "#efe8da";
+        ctx!.fillRect(x, b - 70, 96, 70);
+        ctx!.fillStyle = "#8a3530";
+        ctx!.beginPath();
+        ctx!.moveTo(x - 8, b - 68);
+        ctx!.lineTo(x + 48, b - 104);
+        ctx!.lineTo(x + 104, b - 68);
+        ctx!.closePath();
+        ctx!.fill();
+        // Dörr och fönster med varmt ljus
+        ctx!.fillStyle = "#ffd98a";
+        ctx!.beginPath();
+        ctx!.moveTo(x + 38, b);
+        ctx!.lineTo(x + 38, b - 26);
+        ctx!.quadraticCurveTo(x + 48, b - 38, x + 58, b - 26);
+        ctx!.lineTo(x + 58, b);
+        ctx!.closePath();
+        ctx!.fill();
+        for (const fx of [x + 12, x + 72]) {
+          ctx!.beginPath();
+          ctx!.moveTo(fx, b - 30);
+          ctx!.lineTo(fx, b - 48);
+          ctx!.quadraticCurveTo(fx + 6, b - 56, fx + 12, b - 48);
+          ctx!.lineTo(fx + 12, b - 30);
+          ctx!.closePath();
+          ctx!.fill();
+        }
+        ctx!.fillStyle = "#ffd98a";
+        ctx!.fillRect(x + 100, b - 100, 12, 16);
+        ctx!.textAlign = "center";
+        ctx!.textBaseline = "middle";
+        etikett(k.besokt ? "🎶 God jul!" : "⛪ Hoppa för julgudstjänst", x + 60, b - 192);
+      }
 
       // Den som behöver hjälp sitter vid vägkanten.
       for (const tg of t.tiggare) {
