@@ -32,7 +32,7 @@ const LJUS = [
   { steg: 6000, namn: "Kärlekens ljus" },
 ];
 
-const STENAR = ["Otro", "Stolthet", "Avund", "Bitterhet", "Lathet", "Scrollande", "Skvaller", "Lögn", "Otålighet", "Missnöje", "Bekvämlighet"];
+const STENAR = ["Stolthet", "Avund", "Bitterhet", "Lathet", "Scrollande", "Skvaller", "Lögn", "Otålighet", "Missnöje", "Bekvämlighet", "Otro"];
 const MOLN = ["Oro", "Stress", "Rädsla", "Girighet", "Skam", "Begär", "Shopping", "Jämförelse", "Ilska", "Hets", "Distraktion"];
 
 const BIBELORD = [
