@@ -63,7 +63,10 @@ export default function AdventsspelPage() {
             <li>
               <strong style={{ color: text }}>Julgudstjänst</strong> ⛪ – efter fjärde ljuset kommer en kyrka. Hoppa när du är där, så fylls all kraft på och du går nära Jesus resten av vägen. Missar du den kommer en till.
             </li>
-            <li>Ju längre du går, desto svårare blir vägen. De fyra adventsljusen tänds längs vägen, och efter 7777 steg kommer du fram till stallet.</li>
+            <li>
+              Ju längre du går, desto svårare blir vägen. De fyra adventsljusen tänds längs vägen, och vid 7000 steg syns stjärnan. Där kan du fortsätta från om kraften tar slut. Efter 7777 steg kommer du fram till stallet.
+            </li>
+            <li>Pausa när som helst med ❚❚ uppe till höger, Esc eller P.</li>
           </ul>
           <p style={{ margin: "18px 0 0", fontSize: 13 }}>
             <Link href="/#verktyg" style={{ color: dampad, borderBottom: "1px solid oklch(89% 0.008 80)" }}>

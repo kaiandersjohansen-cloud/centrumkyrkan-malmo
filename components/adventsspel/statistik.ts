@@ -19,6 +19,8 @@ function enhet(): string {
 export type Spelhandelse = "oppna" | "start" | "ljus1" | "ljus2" | "ljus3" | "ljus4" | "framme" | "dela";
 
 export function skicka(typ: Spelhandelse): void {
+  // Räkna inte automatiska testwebbläsare.
+  if (typeof navigator !== "undefined" && navigator.webdriver) return;
   const id = enhet();
   if (!id) return;
   fetch("/api/adventsspel/handelse", {

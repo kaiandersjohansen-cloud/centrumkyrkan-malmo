@@ -25,6 +25,10 @@ const FASTA_SEK = 6;
 const TJANA_SEK = 3.5; // så länge man stannar hos den som behöver hjälp (hinner läsa bibelordet)
 const VANTA_SEK = 3; // så länge Jesus väntar in en efteråt
 
+// Extra startpunkt nära slutet (inte ett femte ljus).
+const STJARNAN_STEG = 7000;
+const STILLA_START_STEG = 200; // inga hinder de första stegen när man börjar från början
+
 const LJUS = [
   { steg: 1500, namn: "Hoppets ljus" },
   { steg: 3000, namn: "Fridens ljus" },
@@ -50,7 +54,7 @@ const BONER = [
   { text: "Herren är nära alla som ropar till honom.", ref: "Ps 145:18" },
 ];
 
-type Hinder = { typ: "sten" | "moln"; x: number; w: number; h: number; ord: string };
+type Hinder = { typ: "sten" | "moln"; x: number; w: number; h: number; ord: string; tips?: string };
 type Gava = { typ: "bibel" | "bon" | "sabbat" | "fasta"; x: number; y: number };
 
 const GAVA_EMOJI: Record<Gava["typ"], string> = { bibel: "📖", bon: "🙏", sabbat: "🛌", fasta: "🍽️" };
@@ -72,7 +76,11 @@ type Tillstand = {
   kraft: number;
   py: number;
   vy: number;
-  ducka: boolean;
+  duckHall: boolean; // ducka-knappen hålls in (figuren duckar när den är nära marken)
+  duckStart: number; // när ducka trycktes, för snabbare fall bara om man duckar efter hoppet
+  hoppStart: number;
+  handledning: number; // 2 = visa "Hoppa!", 1 = visa "Ducka!", 0 = klart
+  stjarnanPasserad: boolean;
   skadadTill: number;
   sabbatTill: number;
   tjanaTill: number;
@@ -117,7 +125,11 @@ function nyttTillstand(W: number): Tillstand {
     kraft: 100,
     py: 0,
     vy: 0,
-    ducka: false,
+    duckHall: false,
+    duckStart: 0,
+    hoppStart: 0,
+    handledning: 0,
+    stjarnanPasserad: false,
     skadadTill: 0,
     sabbatTill: 0,
     tjanaTill: 0,
@@ -136,7 +148,7 @@ function nyttTillstand(W: number): Tillstand {
     tid: 0,
     hinder: [],
     gavor: [],
-    nastaHinder: W + 120,
+    nastaHinder: W + STILLA_START_STEG * STEG_PX,
     nastaGava: W + 520,
     ljus: 0,
     jesusX: px + 120,
@@ -151,9 +163,11 @@ export default function Spel() {
   const ramRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const s = useRef<Tillstand>(nyttTillstand(720));
-  const [lage, setLage] = useState<"start" | "spelar" | "paus" | "slut" | "framme">("start");
+  const [lage, setLage] = useState<"start" | "spelar" | "paus" | "nedrakning" | "slut" | "framme">("start");
   const [meddelande, setMeddelande] = useState<Meddelande | null>(null);
-  const [resultat, setResultat] = useState({ steg: 0, ljus: 0 });
+  const [resultat, setResultat] = useState({ steg: 0, ljus: 0, kontroll: 0 });
+  const [nedrakning, setNedrakning] = useState(3);
+  const visadHandledning = useRef(false);
   const [basta, setBasta] = useState(0);
   const meddelandeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const musik = useRef<Musik | null>(null);
@@ -211,17 +225,27 @@ export default function Spel() {
     meddelandeTimer.current = setTimeout(() => setMeddelande(null), ms);
   }, []);
 
-  // Starta från början, eller från ett tänt adventsljus (kontrollpunkt) med full kraft.
-  const starta = useCallback((franLjus = 0) => {
+  // Starta från början, eller från en startpunkt med full kraft:
+  // 1–4 = adventsljusen, 5 = "Stjärnan syns" vid 7000 steg.
+  const starta = useCallback((kontroll = 0) => {
     const ny = nyttTillstand(s.current.W);
     ny.px = s.current.basPx;
     ny.basPx = s.current.basPx;
     ny.jesusX = ny.px + 120;
-    if (franLjus > 0) {
-      ny.dist = LJUS[franLjus - 1].steg * STEG_PX;
-      ny.ljus = franLjus;
+    if (kontroll > 0) {
+      const stjarnan = kontroll > LJUS.length;
+      ny.dist = (stjarnan ? STJARNAN_STEG : LJUS[kontroll - 1].steg) * STEG_PX;
+      ny.ljus = Math.min(kontroll, LJUS.length);
+      ny.stjarnanPasserad = stjarnan;
+      // Från stjärnan återstår bara den andra kyrkan.
+      if (stjarnan) ny.kyrkaNr = 1;
       ny.visatTips = true;
       ny.nastaTiggare = ny.W + 2500;
+      ny.nastaHinder = ny.W + 120;
+    } else if (!visadHandledning.current) {
+      // Första gången: en sten med "Hoppa!" och ett moln med "Ducka!".
+      visadHandledning.current = true;
+      ny.handledning = 2;
     }
     s.current = { ...ny, igang: true };
     setMeddelande(null);
@@ -234,13 +258,31 @@ export default function Spel() {
     if (!t.igang) return;
     if (t.py <= 0.5) {
       t.vy = HOPP;
-      t.ducka = false;
+      t.hoppStart = t.tid;
     }
   }, []);
 
+  // Ett hopp nollställer inte ducka-knappen: landar man med knappen intryckt duckar man direkt.
   const satDucka = useCallback((pa: boolean) => {
-    s.current.ducka = pa;
+    const t = s.current;
+    if (pa && !t.duckHall) t.duckStart = t.tid;
+    t.duckHall = pa;
   }, []);
+
+  // Fortsätt efter paus med nedräkning 3-2-1.
+  const fortsatt = useCallback(() => {
+    setNedrakning(3);
+    setLage("nedrakning");
+  }, []);
+
+  useEffect(() => {
+    if (lage !== "nedrakning") return;
+    const timer = setTimeout(() => {
+      if (nedrakning > 1) setNedrakning((n) => n - 1);
+      else setLage("spelar");
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [lage, nedrakning]);
 
   // Tangentbord: mellanslag/pil upp för att hoppa, pil ner för att ducka.
   useEffect(() => {
@@ -248,13 +290,16 @@ export default function Spel() {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
         e.preventDefault();
-        if (lage === "slut") starta(resultat.ljus);
+        if (lage === "slut") starta(resultat.kontroll);
         else if (lage === "start" || lage === "framme") starta();
-        else if (lage === "paus") setLage("spelar");
-        else hoppa();
+        else if (lage === "paus") fortsatt();
+        else if (lage === "spelar") hoppa();
       } else if (e.code === "ArrowDown" || e.code === "KeyS") {
         e.preventDefault();
         satDucka(true);
+      } else if (e.code === "Escape" || e.code === "KeyP") {
+        if (lage === "spelar") setLage("paus");
+        else if (lage === "paus" && e.code === "KeyP") fortsatt();
       }
     }
     function upp(e: KeyboardEvent) {
@@ -266,12 +311,12 @@ export default function Spel() {
       window.removeEventListener("keydown", ned);
       window.removeEventListener("keyup", upp);
     };
-  }, [lage, resultat.ljus, starta, hoppa, satDucka]);
+  }, [lage, resultat.kontroll, starta, hoppa, satDucka, fortsatt]);
 
   // Pausa när fliken göms.
   useEffect(() => {
     function synlighet() {
-      if (document.hidden) setLage((l) => (l === "spelar" ? "paus" : l));
+      if (document.hidden) setLage((l) => (l === "spelar" || l === "nedrakning" ? "paus" : l));
     }
     document.addEventListener("visibilitychange", synlighet);
     return () => document.removeEventListener("visibilitychange", synlighet);
@@ -318,7 +363,7 @@ export default function Spel() {
       const avsluta = (framme: boolean) => {
         t.igang = false;
         const resultatSteg = steg(t.dist);
-        setResultat({ steg: resultatSteg, ljus: t.ljus });
+        setResultat({ steg: resultatSteg, ljus: t.ljus, kontroll: t.stjarnanPasserad ? LJUS.length + 1 : t.ljus });
         setBasta((b) => {
           const ny = Math.max(b, resultatSteg);
           try {
@@ -359,12 +404,14 @@ export default function Spel() {
       t.dist += dx;
 
       // Lärjungen: hopp, gravitation och snabbare fall om man duckar i luften.
-      t.vy -= (GRAVITATION + (t.ducka && t.py > 0 ? 2600 : 0)) * dt;
+      // Snabbare fall bara om man trycker ducka efter att hoppet har börjat.
+      const snabbFall = t.duckHall && t.py > 0 && t.duckStart > t.hoppStart;
+      t.vy -= (GRAVITATION + (snabbFall ? 2600 : 0)) * dt;
       t.py = Math.max(0, t.py + t.vy * dt);
       if (t.py === 0) t.vy = 0;
 
       // Kraften tar långsamt slut, och fortare ju längre man kommer.
-      if (t.tid > t.sabbatTill && !tjanar && !fest) t.kraft = Math.max(0, t.kraft - (2.2 + 1.0 * p) * dt);
+      if (t.tid > t.sabbatTill && !tjanar && !fest) t.kraft = Math.max(0, t.kraft - (1.8 + 1.0 * p) * dt);
 
       // Nya hinder och gåvor.
       for (const h of t.hinder) h.x -= dx;
@@ -419,8 +466,9 @@ export default function Spel() {
       if (t.nastaHinder <= t.W && t.gavor.some((g) => Math.abs(g.x - (t.W + 20)) < 110)) t.nastaHinder += 120;
       if (t.nastaHinder <= t.W) {
         if (!narMalet && t.tid > t.sabbatTill) {
-          const moln = steg(t.dist) > 150 && Math.random() < 0.25 + 0.25 * p;
-          if (moln) t.hinder.push({ typ: "moln", x: t.W + 20, w: 80, h: 36, ord: MOLN[t.molnNr++ % MOLN.length] });
+          const moln = t.handledning === 1 || (t.handledning === 0 && steg(t.dist) > 150 && Math.random() < 0.25 + 0.25 * p);
+          if (moln) t.hinder.push({ typ: "moln", x: t.W + 20, w: 80, h: 36, ord: MOLN[t.molnNr++ % MOLN.length], tips: t.handledning === 1 ? "▼ Ducka!" : undefined });
+          else if (t.handledning === 2) t.hinder.push({ typ: "sten", x: t.W + 20, w: 38, h: 30, ord: STENAR[t.stenNr++ % STENAR.length], tips: "▲ Hoppa!" });
           else {
             // Längre fram kommer stora stenar som kräver ett välplanerat hopp.
             const stor = p > 0.3 && Math.random() < 0.35 * p;
@@ -428,7 +476,8 @@ export default function Spel() {
             t.hinder.push({ typ: "sten", x: t.W + 20, w, h: (stor ? 30 : 24) + Math.random() * 16, ord: STENAR[t.stenNr++ % STENAR.length] });
           }
         }
-        t.nastaHinder = t.W + 150 + (0.9 - 0.35 * p + Math.random() * (0.9 - 0.4 * p)) * t.fart;
+        t.nastaHinder = t.handledning > 0 ? t.W + 200 + 2 * t.fart : t.W + 150 + (0.9 - 0.35 * p + Math.random() * (0.9 - 0.4 * p)) * t.fart;
+        if (t.handledning > 0) t.handledning -= 1;
       }
       if (t.nastaGava <= t.W) {
         const nara = t.hinder.some((h) => Math.abs(h.x - (t.W + 20)) < 110);
@@ -466,7 +515,7 @@ export default function Spel() {
 
       // Stanna hos den som behöver hjälp genom att ducka.
       for (const tg of t.tiggare) {
-        if (!tg.hjalpt && t.ducka && t.py === 0 && Math.abs(tg.x - t.px) < 46) {
+        if (!tg.hjalpt && t.duckHall && t.py < 12 && Math.abs(tg.x - t.px) < 70) {
           tg.hjalpt = true;
           t.tjanaTill = t.tid + TJANA_SEK;
           t.vantaTill = t.tid + TJANA_SEK + VANTA_SEK;
@@ -476,7 +525,8 @@ export default function Spel() {
       }
 
       // Krockar. Under fastan är man immun.
-      const hojd = t.ducka && t.py === 0 ? DUCK : STA;
+      // Den duckade kroppen gäller även precis efter landning.
+      const hojd = t.duckHall && t.py < 12 ? DUCK : STA;
       const botten = MARK - t.py;
       const topp = botten - hojd;
       const vanster = t.px - 12;
@@ -485,7 +535,9 @@ export default function Spel() {
         for (const h of t.hinder) {
           const hTopp = h.typ === "sten" ? MARK - h.h : MARK - 50 - h.h;
           const hBotten = h.typ === "sten" ? MARK : MARK - 50;
-          if (hoger > h.x + 4 && vanster < h.x + h.w - 4 && botten > hTopp + 3 && topp < hBotten - 3) {
+          // Molnen har större marginal i sidled, så att en sen duckning ändå klarar sig.
+          const marg = h.typ === "moln" ? 14 : 4;
+          if (hoger > h.x + marg && vanster < h.x + h.w - marg && botten > hTopp + 3 && topp < hBotten - 3) {
             t.kraft = Math.max(0, t.kraft - (26 + 6 * p));
             t.skadadTill = t.tid + 1.2;
             visa({ text: h.typ === "sten" ? `Du snubblade på ${h.ord.toLowerCase()}.` : `${h.ord} tog kraft.`, ref: "Hämta ny kraft i Bibeln och bönen!", typ: "aj" }, 2200);
@@ -514,6 +566,10 @@ export default function Spel() {
 
       // Adventsljusen tänds längs vägen.
       const nu = steg(t.dist);
+      if (!t.stjarnanPasserad && nu >= STJARNAN_STEG) {
+        t.stjarnanPasserad = true;
+        visa({ text: "Stjärnan syns – stallet är nära!", ref: "Ny startpunkt: härifrån kan du fortsätta om kraften tar slut.", typ: "ljus" }, 3200);
+      }
       if (t.ljus < LJUS.length && nu >= LJUS[t.ljus].steg) {
         t.ljus += 1;
         skicka(`ljus${t.ljus}` as Spelhandelse);
@@ -536,7 +592,7 @@ export default function Spel() {
         setTimeout(hamtaRakning, 1500);
         t.py = 0;
         t.vy = 0;
-        t.ducka = false;
+        t.duckHall = false;
         visa({ text: "Ni är framme vid stallet! ⭐", typ: "ljus" }, 4300);
       } else if (t.kraft <= 0) avsluta(false);
     }
@@ -663,6 +719,21 @@ export default function Spel() {
         ctx!.fillText(text, cx, cy + 0.5);
       };
 
+      // Blinkande guldskylt för första stenen och första molnet ("Hoppa!", "Ducka!").
+      const tipsEtikett = (text: string, cx: number, cy: number) => {
+        ctx!.globalAlpha = 0.55 + 0.45 * Math.sin(t.tid * 9);
+        ctx!.font = "800 14px system-ui, sans-serif";
+        const b = ctx!.measureText(text).width + 18;
+        ctx!.fillStyle = "#e9c46a";
+        ctx!.beginPath();
+        if ("roundRect" in ctx!) ctx!.roundRect(cx - b / 2, cy - 11, b, 22, 11);
+        else ctx!.rect(cx - b / 2, cy - 11, b, 22);
+        ctx!.fill();
+        ctx!.fillStyle = "#2a2140";
+        ctx!.fillText(text, cx, cy + 0.5);
+        ctx!.globalAlpha = 1;
+      };
+
       // Kyrkan vid vägen.
       for (const k of t.kyrkor) {
         const x = k.x;
@@ -784,6 +855,7 @@ export default function Spel() {
           ctx!.fillStyle = "#8a847e";
           ctx!.fillRect(h.x + h.w * 0.3, MARK - h.h + 6, h.w * 0.25, 3);
           etikett(h.ord, h.x + h.w / 2, MARK - h.h - 14);
+          if (h.tips) tipsEtikett(h.tips, h.x + h.w / 2, MARK - h.h - 42);
         } else {
           const cy = MARK - 50 - h.h / 2;
           ctx!.fillStyle = "#5a5670";
@@ -799,6 +871,7 @@ export default function Spel() {
           }
           ctx!.fillRect(h.x + 6, cy + 4, 62, 13);
           etikett(h.ord, h.x + h.w / 2, cy + 2);
+          if (h.tips) tipsEtikett(h.tips, h.x + h.w / 2, cy - 30);
         }
       }
 
@@ -861,7 +934,7 @@ export default function Spel() {
       if (!blinka || fastar) {
         const x = t.px;
         const b = MARK - t.py;
-        const duckar = (t.ducka && t.py === 0) || t.tid < t.tjanaTill;
+        const duckar = (t.duckHall && t.py < 12) || t.tid < t.tjanaTill;
         const kropp = duckar ? 26 : 44;
         const gang = t.igang && t.py === 0 && t.lugn > 0.2 ? Math.sin(t.tid * 16) : 0.4;
         ctx!.strokeStyle = "#5b3b25";
@@ -1050,6 +1123,25 @@ export default function Spel() {
           role="img"
         />
 
+        {lage === "spelar" && (
+          <button
+            type="button"
+            onClick={() => setLage("paus")}
+            aria-label="Pausa (Esc eller P)"
+            style={{ position: "absolute", top: 8, right: 8, width: 38, height: 38, borderRadius: "50%", border: "1.5px solid rgba(255,255,255,0.45)", background: "rgba(18,23,53,0.55)", color: "#fbf6ea", fontSize: 15, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
+          >
+            ❚❚
+          </button>
+        )}
+
+        {lage === "nedrakning" && (
+          <div className="spel-overlagg" style={{ ...overlagg, background: "rgba(18, 23, 53, 0.35)" }}>
+            <p aria-live="assertive" style={{ margin: 0, fontFamily: "var(--font-lora), serif", fontSize: 72, fontWeight: 500, textShadow: "0 2px 16px rgba(0,0,0,0.4)" }}>
+              {nedrakning}
+            </p>
+          </div>
+        )}
+
         {lage === "start" && (
           <div className="spel-overlagg" style={overlagg}>
             <p style={{ margin: 0, fontSize: 12, letterSpacing: ".14em", textTransform: "uppercase", color: "#e9c46a", fontWeight: 600 }}>Ett adventsspel</p>
@@ -1066,9 +1158,10 @@ export default function Spel() {
         {lage === "paus" && (
           <div className="spel-overlagg" style={overlagg}>
             <h2 style={{ fontFamily: "var(--font-lora), serif", fontSize: 26, fontWeight: 500, margin: "0 0 4px" }}>Paus</h2>
-            <button type="button" onClick={() => setLage("spelar")} className="spel-stor" style={storKnapp}>
+            <button type="button" onClick={fortsatt} className="spel-stor" style={storKnapp}>
               Fortsätt
             </button>
+            <p style={{ margin: "10px 0 0", fontSize: 13, opacity: 0.75 }}>Pausa när som helst med ❚❚, Esc eller P</p>
           </div>
         )}
 
@@ -1099,10 +1192,10 @@ export default function Spel() {
               <strong>{resultat.steg} steg</strong> · {resultat.ljus} av 4 adventsljus tända
             </p>
             {basta > 0 && <p style={{ margin: "4px 0 0", fontSize: 13, opacity: 0.75 }}>Ditt bästa: {basta} steg</p>}
-            {resultat.ljus > 0 ? (
+            {resultat.kontroll > 0 ? (
               <>
-                <button type="button" onClick={() => starta(resultat.ljus)} className="spel-stor" style={storKnapp}>
-                  Fortsätt från {LJUS[resultat.ljus - 1].namn.toLowerCase()}
+                <button type="button" onClick={() => starta(resultat.kontroll)} className="spel-stor" style={storKnapp}>
+                  Fortsätt från {resultat.kontroll > LJUS.length ? "stjärnan" : LJUS[resultat.kontroll - 1].namn.toLowerCase()}
                 </button>
                 <button
                   type="button"
@@ -1130,7 +1223,7 @@ export default function Spel() {
       </div>
 
       {/* Meddelanden visas under spelplanen så att de aldrig döljer det som kommer. */}
-      {(lage === "spelar" || lage === "paus") && (
+      {(lage === "spelar" || lage === "paus" || lage === "nedrakning") && (
         <div aria-live="polite" style={{ minHeight: 64, marginTop: 10, display: "flex", alignItems: "center", justifyContent: "center" }}>
           {meddelande && (
             <div
@@ -1182,11 +1275,15 @@ export default function Spel() {
           type="button"
           onPointerDown={(e) => {
             e.preventDefault();
+            // Fånga pekaren så att en tumme som glider utanför knappen inte släpper duckningen.
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {}
             satDucka(true);
           }}
           onPointerUp={() => satDucka(false)}
-          onPointerLeave={() => satDucka(false)}
           onPointerCancel={() => satDucka(false)}
+          onLostPointerCapture={() => satDucka(false)}
           onContextMenu={(e) => e.preventDefault()}
           disabled={lage !== "spelar"}
           style={{ ...knapp, background: "#e9e1f2", color: "#2c2a5c", opacity: lage === "spelar" ? 1 : 0.5 }}
