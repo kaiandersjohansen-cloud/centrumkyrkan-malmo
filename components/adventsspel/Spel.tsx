@@ -85,6 +85,7 @@ type Tillstand = {
   kyrkor: Kyrka[];
   kyrkaNr: number; // hur många kyrkor som har dykt upp
   naraJesus: boolean; // efter julgudstjänsten går man nära Jesus resten av vägen
+  festTill: number; // en lugn stund efter julgudstjänsten
   fastaTill: number;
   lugn: number; // 1 = vanlig fart, lägre under sabbaten
   tid: number;
@@ -129,6 +130,7 @@ function nyttTillstand(W: number): Tillstand {
     kyrkor: [],
     kyrkaNr: 0,
     naraJesus: false,
+    festTill: 0,
     fastaTill: 0,
     lugn: 1,
     tid: 0,
@@ -346,7 +348,11 @@ export default function Spel() {
 
       // Under sabbaten lugnar spelet ner sig en stund. När man hjälper någon stannar allt.
       const tjanar = t.tid < t.tjanaTill;
-      const lugnMal = tjanar ? 0 : t.tid < t.sabbatTill ? 0.55 : 1;
+      // Vid kyrkan saktar allt in så att man hinner se skylten, och efter
+      // julgudstjänsten blir det en lugn stund när man kommer nära Jesus.
+      const kyrkaSyns = t.kyrkor.some((k) => !k.besokt && !k.missad && k.x < t.W - 20);
+      const fest = t.tid < t.festTill;
+      const lugnMal = tjanar ? 0 : fest ? 0.3 : kyrkaSyns ? 0.45 : t.tid < t.sabbatTill ? 0.55 : 1;
       t.lugn += (lugnMal - t.lugn) * Math.min(1, dt * (tjanar ? 7 : 2.5));
       t.fart = (240 + 250 * Math.pow(p, 0.8)) * t.lugn;
       const dx = t.fart * dt;
@@ -358,7 +364,7 @@ export default function Spel() {
       if (t.py === 0) t.vy = 0;
 
       // Kraften tar långsamt slut, och fortare ju längre man kommer.
-      if (t.tid > t.sabbatTill && !tjanar) t.kraft = Math.max(0, t.kraft - (2.2 + 1.0 * p) * dt);
+      if (t.tid > t.sabbatTill && !tjanar && !fest) t.kraft = Math.max(0, t.kraft - (2.2 + 1.0 * p) * dt);
 
       // Nya hinder och gåvor.
       for (const h of t.hinder) h.x -= dx;
@@ -444,6 +450,7 @@ export default function Spel() {
         if (t.py > 30 && Math.abs(mitt - t.px) < KYRKA_BREDD / 2 + 10) {
           k.besokt = true;
           t.naraJesus = true;
+          t.festTill = t.tid + 4;
           t.kraft = 100;
           visa({ text: "Julgudstjänst! All kraft är tillbaka – och nu går du nära Jesus.", ref: "”Ära åt Gud i höjden, och på jorden frid åt människor som han har glädje i.” Luk 2:14", typ: "ljus" }, 5000);
         } else if (mitt < t.px - KYRKA_BREDD / 2 - 10) {
