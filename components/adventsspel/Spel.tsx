@@ -66,7 +66,7 @@ const VAN_STEG = [5200, 5700]; // bjud med en vän (mellan ljus 3 och 4)
 const MORKER_SEK = 11;
 const LOVSANG_SEK = 6;
 type Figur = { x: number; klar: boolean };
-type Gava = { typ: "bibel" | "bon" | "sabbat" | "fasta" | "lykta"; x: number; y: number };
+type Gava = { typ: "bibel" | "bon" | "sabbat" | "fasta" | "lykta"; x: number; y: number; forsta?: boolean };
 
 const GAVA_EMOJI: Record<Gava["typ"], string> = { bibel: "📖", bon: "🙏", sabbat: "🛌", fasta: "🍽️", lykta: "🏮" };
 type Stjarna = { x: number; y: number; r: number; fas: number };
@@ -110,6 +110,8 @@ type Tillstand = {
   van: number;
   vanFigur: Figur | null;
   vanner: number; // vänner som följer med (0–2)
+  sabbatSedd: boolean; // har sabbat respektive fasta dykt upp förut i den här omgången
+  fastaSedd: boolean;
   skadadTill: number;
   sabbatTill: number;
   tjanaTill: number;
@@ -176,6 +178,8 @@ function nyttTillstand(W: number): Tillstand {
     van: 0,
     vanFigur: null,
     vanner: 0,
+    sabbatSedd: false,
+    fastaSedd: false,
     skadadTill: 0,
     sabbatTill: 0,
     tjanaTill: 0,
@@ -479,7 +483,8 @@ export default function Spel() {
         (t.herdar === 1 && t.herdarNr === 1) ||
         (t.angel !== null && !t.angel.klar && t.anglarNr === 1 && t.angel.x < t.W - 20) ||
         (t.vanFigur !== null && !t.vanFigur.klar && t.vanNr === 1 && t.vanFigur.x < t.W - 20) ||
-        t.tiggare.some((tg) => tg.forsta && !tg.hjalpt && tg.x < t.W - 20 && tg.x > t.px - 40);
+        t.tiggare.some((tg) => tg.forsta && !tg.hjalpt && tg.x < t.W - 20 && tg.x > t.px - 40) ||
+        t.gavor.some((g) => g.forsta && g.x < t.W - 20 && g.x > t.px - 30);
       const morkerLugn = t.morker === 1 ? (t.morkerNr === 1 ? 0.65 : 0.85) : 1;
       const lugnMal = tjanar
         ? 0
@@ -658,7 +663,11 @@ export default function Spel() {
                 : r < 0.62
                   ? "bibel"
                   : "bon";
-          t.gavor.push({ typ, x: t.W + 20, y: Math.random() < 0.45 ? MARK - 118 : MARK - 28 });
+          // Första sabbaten och första fastan kommer lågt (lätta att ta) och spelet saktar in.
+          const forsta = (typ === "sabbat" && !t.sabbatSedd) || (typ === "fasta" && !t.fastaSedd);
+          if (typ === "sabbat") t.sabbatSedd = true;
+          if (typ === "fasta") t.fastaSedd = true;
+          t.gavor.push({ typ, x: t.W + 20, y: forsta || Math.random() >= 0.45 ? MARK - 28 : MARK - 118, forsta });
         }
         t.nastaGava = t.W + (2.8 + Math.random() * 2.4) * t.fart;
       }
@@ -1281,6 +1290,14 @@ export default function Spel() {
         } else {
           ctx!.font = "24px system-ui, sans-serif";
           ctx!.fillText(GAVA_EMOJI[g.typ], g.x, gy);
+          // Sabbat och fasta får en förklarande skylt (längre första gången).
+          if (g.typ === "sabbat" || g.typ === "fasta") {
+            const text =
+              g.typ === "sabbat" ? (g.forsta ? "🛌 Sabbat – vila och dubbel kraft" : "Sabbat") : g.forsta ? "🍽️ Fasta – inget kan stoppa dig" : "Fasta";
+            etikett(text, g.x, gy - 30);
+            ctx!.textAlign = "center";
+            ctx!.textBaseline = "middle";
+          }
         }
       }
 
