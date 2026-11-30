@@ -325,7 +325,8 @@ export default function Spel() {
     setMeddelande(null);
     setLage("spelar");
     skicka("start", lattRef.current);
-  }, []);
+    if (kontroll === 0) visa({ text: "Hittar du vägen till stallet?", ref: "Följ Jesus – hela vägen, 7777 steg.", typ: "ljus" }, 3200);
+  }, [visa]);
 
   const hoppa = useCallback(() => {
     const t = s.current;
@@ -630,8 +631,8 @@ export default function Spel() {
       if (t.nastaHinder <= t.W) {
         if (!narMalet && t.tid > t.sabbatTill) {
           const moln = t.handledning === 1 || (t.handledning === 0 && steg(t.dist) > 150 && Math.random() < 0.25 + 0.25 * p);
-          if (moln) t.hinder.push({ typ: "moln", x: t.W + 20, w: 80, h: 36, ord: MOLN[t.molnNr++ % MOLN.length], tips: t.handledning === 1 ? "▼ Ducka!" : undefined });
-          else if (t.handledning === 2) t.hinder.push({ typ: "sten", x: t.W + 20, w: 38, h: 30, ord: STENAR[t.stenNr++ % STENAR.length], tips: "▲ Hoppa!" });
+          if (moln) t.hinder.push({ typ: "moln", x: t.W + 20, w: 80, h: 36, ord: t.handledning === 1 ? "Molnet" : MOLN[t.molnNr++ % MOLN.length], tips: t.handledning === 1 ? "▼ Ducka!" : undefined });
+          else if (t.handledning === 2) t.hinder.push({ typ: "sten", x: t.W + 20, w: 38, h: 30, ord: "Stenen", tips: "▲ Hoppa!" });
           else {
             // Längre fram kommer stora stenar som kräver ett välplanerat hopp.
             const stor = p > 0.3 && Math.random() < 0.35 * p;
@@ -1298,8 +1299,9 @@ export default function Spel() {
           ctx!.fill();
           ctx!.fillStyle = "#8a847e";
           ctx!.fillRect(h.x + h.w * 0.3, MARK - h.h + 6, h.w * 0.25, 3);
-          etikett(h.ord, h.x + h.w / 2, MARK - h.h - 14);
-          if (h.tips) tipsEtikett(h.tips, h.x + h.w / 2, MARK - h.h - 42);
+          // Första stenen visar bara "Hoppa!" i stället för ett ord.
+          if (h.tips) tipsEtikett(h.tips, h.x + h.w / 2, MARK - h.h - 14);
+          else etikett(h.ord, h.x + h.w / 2, MARK - h.h - 14);
         } else {
           const cy = MARK - 50 - h.h / 2;
           ctx!.fillStyle = "#5a5670";
@@ -1314,8 +1316,8 @@ export default function Spel() {
             ctx!.fill();
           }
           ctx!.fillRect(h.x + 6, cy + 4, 62, 13);
-          etikett(h.ord, h.x + h.w / 2, cy + 2);
-          if (h.tips) tipsEtikett(h.tips, h.x + h.w / 2, cy - 30);
+          if (h.tips) tipsEtikett(h.tips, h.x + h.w / 2, cy + 2);
+          else etikett(h.ord, h.x + h.w / 2, cy + 2);
         }
       }
 
