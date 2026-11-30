@@ -19,6 +19,8 @@ const STEG_PX = 14; // så många pixlar är ett steg
 const MAL_DIST = MAL * STEG_PX;
 const SABBAT_SEK = 6;
 const FASTA_SEK = 6;
+const TJANA_SEK = 1.4; // så länge man stannar hos den som behöver hjälp
+const VANTA_SEK = 3; // så länge Jesus väntar in en efteråt
 
 const LJUS = [
   { steg: 1500, namn: "Hoppets ljus" },
@@ -50,6 +52,7 @@ type Gava = { typ: "bibel" | "bon" | "sabbat" | "fasta"; x: number; y: number };
 
 const GAVA_EMOJI: Record<Gava["typ"], string> = { bibel: "📖", bon: "🙏", sabbat: "🛌", fasta: "🍽️" };
 type Stjarna = { x: number; y: number; r: number; fas: number };
+type Tiggare = { x: number; hjalpt: boolean };
 
 type Tillstand = {
   W: number;
@@ -62,6 +65,11 @@ type Tillstand = {
   ducka: boolean;
   skadadTill: number;
   sabbatTill: number;
+  tjanaTill: number;
+  vantaTill: number;
+  tiggare: Tiggare[];
+  nastaTiggare: number;
+  visatTips: boolean;
   fastaTill: number;
   lugn: number; // 1 = vanlig fart, lägre under sabbaten
   tid: number;
@@ -75,7 +83,7 @@ type Tillstand = {
   igang: boolean;
 };
 
-type Meddelande = { text: string; ref?: string; typ: "ljus" | "kraft" | "aj" | "sabbat" | "fasta" };
+type Meddelande = { text: string; ref?: string; typ: "ljus" | "kraft" | "aj" | "sabbat" | "fasta" | "tjana" };
 
 function slump<T>(lista: T[]): T {
   return lista[Math.floor(Math.random() * lista.length)];
@@ -94,6 +102,11 @@ function nyttTillstand(W: number): Tillstand {
     ducka: false,
     skadadTill: 0,
     sabbatTill: 0,
+    tjanaTill: 0,
+    vantaTill: 0,
+    tiggare: [],
+    nastaTiggare: W + 9000,
+    visatTips: false,
     fastaTill: 0,
     lugn: 1,
     tid: 0,
@@ -227,9 +240,10 @@ export default function Spel() {
       const kvar = MAL_DIST - t.dist;
       const narMalet = kvar < t.W + 260;
 
-      // Under sabbaten lugnar spelet ner sig en stund.
-      const lugnMal = t.tid < t.sabbatTill ? 0.55 : 1;
-      t.lugn += (lugnMal - t.lugn) * Math.min(1, dt * 2.5);
+      // Under sabbaten lugnar spelet ner sig en stund. När man hjälper någon stannar allt.
+      const tjanar = t.tid < t.tjanaTill;
+      const lugnMal = tjanar ? 0 : t.tid < t.sabbatTill ? 0.55 : 1;
+      t.lugn += (lugnMal - t.lugn) * Math.min(1, dt * (tjanar ? 7 : 2.5));
       t.fart = (240 + 330 * Math.pow(p, 0.8)) * t.lugn;
       const dx = t.fart * dt;
       t.dist += dx;
@@ -240,7 +254,7 @@ export default function Spel() {
       if (t.py === 0) t.vy = 0;
 
       // Kraften tar långsamt slut, och fortare ju längre man kommer.
-      if (t.tid > t.sabbatTill) t.kraft = Math.max(0, t.kraft - (2.2 + 2.2 * p) * dt);
+      if (t.tid > t.sabbatTill && !tjanar) t.kraft = Math.max(0, t.kraft - (2.2 + 2.2 * p) * dt);
 
       // Nya hinder och gåvor.
       for (const h of t.hinder) h.x -= dx;
@@ -249,6 +263,24 @@ export default function Spel() {
       t.gavor = t.gavor.filter((g) => g.x > -40);
       t.nastaHinder -= dx;
       t.nastaGava -= dx;
+      for (const tg of t.tiggare) tg.x -= dx;
+      t.tiggare = t.tiggare.filter((tg) => tg.x > -60);
+      t.nastaTiggare -= dx;
+
+      // Ibland sitter någon vid vägen som behöver hjälp. Vägen hålls fri runt omkring.
+      if (t.nastaTiggare <= t.W && !narMalet) {
+        if (t.hinder.every((h) => h.x < t.W - 200) && t.gavor.every((g) => g.x < t.W - 120)) {
+          t.tiggare.push({ x: t.W + 30, hjalpt: false });
+          t.nastaHinder = Math.max(t.nastaHinder, t.W + 260);
+          t.nastaGava = Math.max(t.nastaGava, t.W + 260);
+          t.nastaTiggare = t.W + (16 + Math.random() * 12) * t.fart;
+        } else t.nastaTiggare += 80;
+      }
+      const forstaTiggare = t.tiggare.find((tg) => !tg.hjalpt && tg.x < t.W - 40);
+      if (forstaTiggare && !t.visatTips) {
+        t.visatTips = true;
+        visa({ text: "Någon vid vägen behöver hjälp.", ref: "Ducka när du är framme för att stanna och hjälpa.", typ: "tjana" }, 3400);
+      }
 
       if (t.nastaHinder <= t.W && t.gavor.some((g) => Math.abs(g.x - (t.W + 20)) < 110)) t.nastaHinder += 120;
       if (t.nastaHinder <= t.W) {
@@ -273,6 +305,17 @@ export default function Spel() {
           t.gavor.push({ typ, x: t.W + 20, y: Math.random() < 0.45 ? MARK - 118 : MARK - 28 });
         }
         t.nastaGava = t.W + (3.0 + Math.random() * 2.6) * (1 + 0.25 * p) * t.fart;
+      }
+
+      // Stanna hos den som behöver hjälp genom att ducka.
+      for (const tg of t.tiggare) {
+        if (!tg.hjalpt && t.ducka && t.py === 0 && Math.abs(tg.x - t.px) < 46) {
+          tg.hjalpt = true;
+          t.tjanaTill = t.tid + TJANA_SEK;
+          t.vantaTill = t.tid + TJANA_SEK + VANTA_SEK;
+          t.kraft = Math.min(100, t.kraft + 30);
+          visa({ text: "Du stannade och hjälpte – och Jesus väntade in dig.", ref: "”Det ni har gjort för en av dessa mina minsta, det har ni gjort för mig.” Matt 25:40", typ: "tjana" }, 4200);
+        }
       }
 
       // Krockar. Under fastan är man immun.
@@ -322,9 +365,11 @@ export default function Spel() {
 
       // Jesus går före. Med lite kraft halkar lärjungen efter. Vid stallet stannar han vid dörren.
       const stallX = t.px + kvar + 40;
-      let mal = t.px + 120 + (1 - t.kraft / 100) * t.W * 0.5;
+      // När man har hjälpt någon stannar Jesus en stund så att man kommer i kapp.
+      const vantar = t.tid < t.vantaTill;
+      let mal = vantar ? t.px + 95 : t.px + 120 + (1 - t.kraft / 100) * t.W * 0.5;
       if (stallX < t.W + 100) mal = Math.min(mal, stallX + 75);
-      t.jesusX += (mal - t.jesusX) * Math.min(1, dt * 1.6);
+      t.jesusX += (mal - t.jesusX) * Math.min(1, dt * (vantar ? 2.6 : 1.6));
 
       const avsluta = (framme: boolean) => {
         t.igang = false;
@@ -356,6 +401,14 @@ export default function Spel() {
       himmel.addColorStop(1, "#4a3a6e");
       ctx!.fillStyle = himmel;
       ctx!.fillRect(0, 0, W, MARK);
+      // Himlen skiftar färg under sabbat och fasta.
+      if (t.tid < t.fastaTill) {
+        ctx!.fillStyle = "rgba(240, 180, 70, 0.2)";
+        ctx!.fillRect(0, 0, W, MARK);
+      } else if (t.tid < t.sabbatTill) {
+        ctx!.fillStyle = "rgba(70, 170, 180, 0.22)";
+        ctx!.fillRect(0, 0, W, MARK);
+      }
 
       for (const st of t.stjarnor) {
         ctx!.globalAlpha = 0.45 + 0.4 * Math.sin(t.tid * 1.6 + st.fas);
@@ -457,6 +510,41 @@ export default function Spel() {
         ctx!.fillStyle = "#ffffff";
         ctx!.fillText(text, cx, cy + 0.5);
       };
+
+      // Den som behöver hjälp sitter vid vägkanten.
+      for (const tg of t.tiggare) {
+        const x = tg.x;
+        ctx!.fillStyle = "#5d6b73";
+        ctx!.beginPath();
+        ctx!.moveTo(x - 16, MARK);
+        ctx!.lineTo(x - 10, MARK - 30);
+        ctx!.lineTo(x + 8, MARK - 30);
+        ctx!.lineTo(x + 18, MARK);
+        ctx!.closePath();
+        ctx!.fill();
+        ctx!.fillStyle = "#c69a6d";
+        ctx!.beginPath();
+        ctx!.arc(x - 1, MARK - 37, 7, 0, Math.PI * 2);
+        ctx!.fill();
+        ctx!.fillStyle = "#3f4a52";
+        ctx!.beginPath();
+        ctx!.arc(x - 1, MARK - 39, 7.5, Math.PI, Math.PI * 2);
+        ctx!.fill();
+        ctx!.fillStyle = "#8a6a45";
+        ctx!.beginPath();
+        ctx!.ellipse(x + 24, MARK - 3, 9, 4, 0, 0, Math.PI * 2);
+        ctx!.fill();
+        if (tg.hjalpt) {
+          ctx!.font = "18px system-ui, sans-serif";
+          ctx!.textAlign = "center";
+          ctx!.textBaseline = "middle";
+          ctx!.fillText("❤️", x, MARK - 60 - Math.min(14, (t.tid % 2) * 8));
+        } else {
+          ctx!.textAlign = "center";
+          ctx!.textBaseline = "middle";
+          etikett("🤲 Stanna och hjälp", x + 4, MARK - 62);
+        }
+      }
 
       // Gåvor: Bibeln, bönen, sabbaten och fastan.
       ctx!.textAlign = "center";
@@ -562,9 +650,9 @@ export default function Spel() {
       if (!blinka || fastar) {
         const x = t.px;
         const b = MARK - t.py;
-        const duckar = t.ducka && t.py === 0;
+        const duckar = (t.ducka && t.py === 0) || t.tid < t.tjanaTill;
         const kropp = duckar ? 26 : 44;
-        const gang = t.igang && t.py === 0 ? Math.sin(t.tid * 16) : 0.4;
+        const gang = t.igang && t.py === 0 && t.lugn > 0.2 ? Math.sin(t.tid * 16) : 0.4;
         ctx!.strokeStyle = "#5b3b25";
         ctx!.lineWidth = 4;
         ctx!.lineCap = "round";
@@ -628,11 +716,28 @@ export default function Spel() {
       ctx!.font = "600 12px system-ui, sans-serif";
       ctx!.fillStyle = "#f4ead8";
       ctx!.fillText(`${steg(t.dist)} / ${MAL} steg till stallet`, bx, 62);
-      const status = t.tid < t.fastaTill ? `🍽️ Fasta ${Math.ceil(t.fastaTill - t.tid)} s` : t.tid < t.sabbatTill ? `🛌 Sabbat ${Math.ceil(t.sabbatTill - t.tid)} s` : "";
+      // Tydlig skylt på vägen medan sabbat, fasta eller väntan pågår.
+      const status =
+        t.tid < t.fastaTill
+          ? { text: `🍽️ Fasta – inget kan stoppa dig · ${Math.ceil(t.fastaTill - t.tid)}`, farg: "rgba(150, 105, 20, 0.95)" }
+          : t.tid < t.sabbatTill
+            ? { text: `🛌 Sabbat – vila och ny kraft · ${Math.ceil(t.sabbatTill - t.tid)}`, farg: "rgba(40, 110, 125, 0.95)" }
+            : t.tid < t.vantaTill
+              ? { text: "❤️ Jesus väntar in dig", farg: "rgba(150, 50, 70, 0.95)" }
+              : null;
       if (status) {
-        ctx!.textAlign = "left";
-        ctx!.font = "700 13px system-ui, sans-serif";
-        ctx!.fillText(status, 178, 20);
+        ctx!.font = "700 15px system-ui, sans-serif";
+        ctx!.textAlign = "center";
+        ctx!.textBaseline = "middle";
+        const bredd = ctx!.measureText(status.text).width + 28;
+        const cy = MARK + 30;
+        ctx!.fillStyle = status.farg;
+        ctx!.beginPath();
+        if ("roundRect" in ctx!) ctx!.roundRect(W / 2 - bredd / 2, cy - 15, bredd, 30, 15);
+        else ctx!.rect(W / 2 - bredd / 2, cy - 15, bredd, 30);
+        ctx!.fill();
+        ctx!.fillStyle = "#ffffff";
+        ctx!.fillText(status.text, W / 2, cy + 1);
       }
     }
 
@@ -732,7 +837,9 @@ export default function Spel() {
                   ? "rgba(120, 40, 40, 0.9)"
                   : meddelande.typ === "ljus"
                     ? "rgba(90, 55, 130, 0.94)"
-                    : meddelande.typ === "sabbat"
+                    : meddelande.typ === "tjana"
+                      ? "rgba(150, 50, 70, 0.94)"
+                      : meddelande.typ === "sabbat"
                       ? "rgba(40, 90, 110, 0.94)"
                       : meddelande.typ === "fasta"
                         ? "rgba(150, 105, 20, 0.94)"

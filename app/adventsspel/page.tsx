@@ -50,6 +50,9 @@ export default function AdventsspelPage() {
             <li>
               <strong style={{ color: text }}>Fasta</strong> 🍽️ gör att du lyser och blinkar – en stund kan inget stoppa dig.
             </li>
+            <li>
+              <strong style={{ color: text }}>Stanna och hjälp</strong> 🤲 den som sitter vid vägen genom att ducka. Då väntar Jesus in dig, så att du kommer i kapp.
+            </li>
             <li>Ju längre du går, desto svårare blir vägen. De fyra adventsljusen tänds längs vägen, och efter 7777 steg kommer du fram till stallet.</li>
           </ul>
           <p style={{ margin: "18px 0 0", fontSize: 13 }}>
