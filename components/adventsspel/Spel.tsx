@@ -20,7 +20,7 @@ const STEG_PX = 14; // så många pixlar är ett steg
 const MAL_DIST = MAL * STEG_PX;
 const SABBAT_SEK = 6;
 const FASTA_SEK = 6;
-const TJANA_SEK = 1.4; // så länge man stannar hos den som behöver hjälp
+const TJANA_SEK = 3.5; // så länge man stannar hos den som behöver hjälp (hinner läsa bibelordet)
 const VANTA_SEK = 3; // så länge Jesus väntar in en efteråt
 
 const LJUS = [
@@ -351,7 +351,7 @@ export default function Spel() {
           t.tjanaTill = t.tid + TJANA_SEK;
           t.vantaTill = t.tid + TJANA_SEK + VANTA_SEK;
           t.kraft = Math.min(100, t.kraft + 30);
-          visa({ text: "Du stannade och hjälpte – och Jesus väntade in dig.", ref: "”Det ni har gjort för en av dessa mina minsta, det har ni gjort för mig.” Matt 25:40", typ: "tjana" }, 4200);
+          visa({ text: "Du stannade och hjälpte – och Jesus väntade in dig.", ref: "”Det ni har gjort för en av dessa mina minsta, det har ni gjort för mig.” Matt 25:40", typ: "tjana" }, 5500);
         }
       }
 
