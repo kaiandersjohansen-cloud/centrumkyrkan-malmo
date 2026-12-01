@@ -625,7 +625,7 @@ export default function Spel() {
       const forstaTiggare = t.tiggare.find((tg) => !tg.hjalpt && tg.x < t.W - 40);
       if (forstaTiggare && !t.visatTips) {
         t.visatTips = true;
-        visa({ text: "Någon vid vägen behöver hjälp.", ref: "Ducka när du är framme för att stanna och hjälpa.", typ: "tjana" }, 3400);
+        visa({ text: "Någon vid vägen behöver hjälp.", ref: "Du måste ducka när du är framme för att stanna och hjälpa.", typ: "tjana" }, 4200);
       }
 
       if (t.nastaHinder <= t.W && t.gavor.some((g) => Math.abs(g.x - (t.W + 20)) < 110)) t.nastaHinder += 120;
@@ -1255,7 +1255,9 @@ export default function Spel() {
         } else {
           ctx!.textAlign = "center";
           ctx!.textBaseline = "middle";
-          etikett("🤲 Stanna och hjälp", x + 4, MARK - 62);
+          // Första gången: blinkande guldskylt som säger att man måste ducka.
+          if (tg.forsta) tipsEtikett("▼ Ducka för att stanna!", x + 4, MARK - 62);
+          else etikett("🤲 Stanna och hjälp", x + 4, MARK - 62);
         }
       }
 
