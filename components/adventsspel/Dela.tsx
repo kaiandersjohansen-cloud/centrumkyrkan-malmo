@@ -5,8 +5,10 @@ import { skapaStorybild } from "@/components/adventsspel/storybild";
 import { skicka } from "@/components/adventsspel/statistik";
 
 // Dela adventsspelet. På mobilen öppnas telefonens egen delningsmeny (Messenger,
-// Facebook, sms m.m.); på datorn visas knappar för Facebook, WhatsApp, e-post
-// och att kopiera länken.
+// sms m.m.); på datorn visas knappar för WhatsApp, e-post och att kopiera länken.
+// Facebook har en egen knapp: Facebook-appen tar inte emot förifylld text via
+// telefonens delningsmeny och slänger då ofta länken också, så inlägget blir tomt.
+// Facebooks egen delningssida tar bara emot länken och visar förhandsbilden.
 export default function Dela({
   text,
   knappText = "Dela",
@@ -109,6 +111,15 @@ export default function Dela({
         <button type="button" onClick={dela} style={knapp} aria-expanded={meny}>
           📣 {knappText}
         </button>
+        <a
+          href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fwww.centrumkyrkanmalmo.se%2Fadventsspel"
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => skicka("dela")}
+          style={knapp}
+        >
+          Facebook
+        </a>
         <button type="button" onClick={delaBild} style={knapp}>
           📸 Dela som bild
         </button>
@@ -116,9 +127,6 @@ export default function Dela({
       {bildInfo && <p style={{ margin: 0, fontSize: 12.5, maxWidth: 320, textAlign: "center", color: ljus ? "#fbf6ea" : "oklch(45% 0.015 50)" }}>{bildInfo}</p>}
       {meny && (
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
-          <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url())}`} target="_blank" rel="noopener noreferrer" style={liten}>
-            Facebook
-          </a>
           <a href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url()}`)}`} target="_blank" rel="noopener noreferrer" style={liten}>
             WhatsApp
           </a>
