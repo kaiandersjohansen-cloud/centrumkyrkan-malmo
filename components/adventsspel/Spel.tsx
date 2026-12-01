@@ -1657,6 +1657,7 @@ export default function Spel() {
           .spel-overlagg p { font-size: 13.5px !important; }
           .spel-stor { margin-top: 8px !important; padding: 10px 24px !important; font-size: 15px !important; }
           .spel-dolj-mobil { display: none !important; }
+          .spel-overlagg > .spel-dolj-mobil:first-child + * { margin-top: auto !important; }
         }
       `}</style>
       {rakning && rakning.spelare > 0 && (
