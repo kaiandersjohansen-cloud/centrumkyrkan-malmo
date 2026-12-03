@@ -73,12 +73,14 @@ const adventsspelKnapp = {
 const JULFEST_ANMALAN_URL = "https://forms.gle/Uujvoiz9nzQFkL9YA";
 const julfestKnapp = {
   display: "inline-block",
-  border: "1px solid",
+  whiteSpace: "nowrap",
+  background: "#b3262e",
+  color: "oklch(98.5% 0.006 90)",
   borderRadius: 100,
-  padding: "12px 24px",
+  padding: "13px 26px",
   fontWeight: 600,
-  letterSpacing: "0.08em",
-  textTransform: "uppercase",
+  fontSize: 15,
+  boxShadow: "0 4px 14px rgba(120, 20, 25, 0.3)",
 } as const;
 
 export default function Hero({ showPrayerCta, showAdvent = false, adventsspel = null, julfestAnmalan = false }: HeroProps) {
@@ -163,8 +165,8 @@ export default function Hero({ showPrayerCta, showAdvent = false, adventsspel = 
               )}
             </div>
             {julfestAnmalan ? (
-              <a href={JULFEST_ANMALAN_URL} target="_blank" rel="noopener noreferrer" id="julfest-anmalan-desktop" style={{ ...julfestKnapp, marginTop: 32, borderColor: "oklch(50% 0.06 145)", color: "oklch(50% 0.06 145)", fontSize: 13 }}>
-                Anmälan till julfesten 13 dec →
+              <a href={JULFEST_ANMALAN_URL} target="_blank" rel="noopener noreferrer" id="julfest-anmalan-desktop" style={{ ...julfestKnapp, marginTop: 32 }}>
+                🎄 Anmälan julfesten 13 dec
               </a>
             ) : (
             <div
@@ -377,8 +379,8 @@ export default function Hero({ showPrayerCta, showAdvent = false, adventsspel = 
                 </a>
               )}
               {julfestAnmalan ? (
-                <a href={JULFEST_ANMALAN_URL} target="_blank" rel="noopener noreferrer" id="julfest-anmalan-mobil" style={{ ...julfestKnapp, padding: "15px 22px", borderColor: "oklch(98.5% 0.006 90)", color: "oklch(98.5% 0.006 90)", fontSize: 12 }}>
-                  Anmälan till julfesten 13 dec →
+                <a href={JULFEST_ANMALAN_URL} target="_blank" rel="noopener noreferrer" id="julfest-anmalan-mobil" style={{ ...julfestKnapp, padding: "15px 22px" }}>
+                  🎄 Anmälan julfesten 13 dec
                 </a>
               ) : (
               <div
