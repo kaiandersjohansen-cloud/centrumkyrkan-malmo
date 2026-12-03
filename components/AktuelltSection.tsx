@@ -40,7 +40,7 @@ const CARDS: Card[] = [
     description: "Följ Jesus genom adventsnatten fram till stallet – 7777 steg bort. Hoppa över otro och stolthet, ducka för oro och stress, hämta kraft i Bibeln och bönen och stanna för att hjälpa den som behöver. Klarar du hela vägen?",
     cta: { label: "Spela här", href: "/adventsspel" },
     starts: new Date("2026-12-01T08:00:00+01:00"),
-    expires: new Date("2026-12-27T00:00:00+01:00"),
+    expires: new Date("2026-12-30T00:00:00+01:00"),
   },
   {
     key: "jul-luciafest",
