@@ -56,17 +56,17 @@ function AdventBild({ mobil = false }: { mobil?: boolean }) {
   );
 }
 
-// Blå knapp till adventsspelet "Följ Jesus" (visas till och med 29 december).
+// Lila knapp (adventsljusens färg i spelet) till adventsspelet "Följ Jesus" (visas till och med 29 december).
 const adventsspelKnapp = {
   display: "inline-block",
   whiteSpace: "nowrap",
-  background: "oklch(45% 0.13 265)",
+  background: "#7b4f9e",
   color: "oklch(98.5% 0.006 90)",
   padding: "15px 30px",
   borderRadius: 100,
   fontWeight: 600,
   fontSize: 15.5,
-  boxShadow: "0 4px 14px oklch(30% 0.1 265 / 0.3)",
+  boxShadow: "0 4px 14px rgba(70, 40, 100, 0.35)",
 } as const;
 
 // Anmälan till Jul & Luciafesten 13 december (visas till och med 10 december).
