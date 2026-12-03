@@ -1,5 +1,4 @@
 import FragorBannerSection from "@/components/FragorBannerSection";
-import AdventsspelBanner from "@/components/AdventsspelBanner";
 
 const SpotifyIcon = ({ size = 22 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
@@ -20,7 +19,7 @@ interface HeroProps {
   showPrayerCta: boolean;
   // Adventsbilden visas i stället för knapparna fram till söndag 29 nov kl 18.
   showAdvent?: boolean;
-  // Puff för adventsspelet; null när den inte ska visas.
+  // Knapp till adventsspelet; null när den inte ska visas.
   adventsspel?: { startad: boolean } | null;
 }
 
@@ -54,6 +53,19 @@ function AdventBild({ mobil = false }: { mobil?: boolean }) {
     </a>
   );
 }
+
+// Blå knapp till adventsspelet "Följ Jesus" (visas till och med 29 december).
+const adventsspelKnapp = {
+  display: "inline-block",
+  whiteSpace: "nowrap",
+  background: "oklch(45% 0.13 265)",
+  color: "oklch(98.5% 0.006 90)",
+  padding: "15px 30px",
+  borderRadius: 100,
+  fontWeight: 600,
+  fontSize: 15.5,
+  boxShadow: "0 4px 14px oklch(30% 0.1 265 / 0.3)",
+} as const;
 
 export default function Hero({ showPrayerCta, showAdvent = false, adventsspel = null }: HeroProps) {
   return (
@@ -89,7 +101,6 @@ export default function Hero({ showPrayerCta, showAdvent = false, adventsspel = 
         </div>
 
         <FragorBannerSection />
-        {adventsspel && <AdventsspelBanner startad={adventsspel.startad} />}
 
         {showAdvent ? (
           <div style={{ maxWidth: 960, margin: "0 auto", padding: "8px 28px 64px" }}>
@@ -113,6 +124,11 @@ export default function Hero({ showPrayerCta, showAdvent = false, adventsspel = 
               >
                 Vad händer framöver?
               </a>
+              {adventsspel?.startad && (
+                <a href="/adventsspel" id="adventsspel-knapp-desktop" className="adventsspel-hero-knapp" style={adventsspelKnapp}>
+                  ⭐ Spela adventsspel
+                </a>
+              )}
               {showPrayerCta && (
                 <a
                   href="#bonuppmaning"
@@ -293,7 +309,6 @@ export default function Hero({ showPrayerCta, showAdvent = false, adventsspel = 
             </h1>
             <div style={{ margin: "24px -24px 0", textAlign: "left" }}>
               <FragorBannerSection id="fragor-om-bibeln-mobil" />
-              {adventsspel && <AdventsspelBanner startad={adventsspel.startad} id="adventsspel-puff-mobil" />}
             </div>
           </div>
         </div>
@@ -318,6 +333,11 @@ export default function Hero({ showPrayerCta, showAdvent = false, adventsspel = 
               >
                 Vad händer framöver?
               </a>
+              {adventsspel?.startad && (
+                <a href="/adventsspel" id="adventsspel-knapp-mobil" className="adventsspel-hero-knapp" style={adventsspelKnapp}>
+                  ⭐ Spela adventsspel
+                </a>
+              )}
               {showPrayerCta && (
                 <a
                   href="#bonuppmaning"
