@@ -8,6 +8,7 @@ export const PRAYER_RELAY_EXPIRES = new Date("2026-09-06T23:59:00+02:00"); // 6 
 // Adventsspelet "Följ Jesus": puff och kort före start, länk efter start.
 export const ADVENTSSPEL_START = new Date("2026-12-01T08:00:00+01:00"); // 1 dec 2026 08:00
 export const ADVENTSSPEL_PUFF_EXPIRES = new Date("2026-12-30T00:00:00+01:00"); // knappen tas bort 30 dec 2026
+export const JULFEST_ANMALAN_EXPIRES = new Date("2026-12-11T00:00:00+01:00"); // knappen i hero byts tillbaka till Senaste predikan
 export const ADVENT_HERO_EXPIRES = new Date("2026-11-29T18:00:00+01:00"); // 29 nov 2026 18:00
 
 export function isExpired(cutoff: Date, now: Date = new Date()): boolean {

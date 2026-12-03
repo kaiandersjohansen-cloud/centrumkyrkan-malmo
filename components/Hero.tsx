@@ -21,6 +21,8 @@ interface HeroProps {
   showAdvent?: boolean;
   // Knapp till adventsspelet; null när den inte ska visas.
   adventsspel?: { startad: boolean } | null;
+  // Visa "Anmälan till julfesten" i stället för "Senaste predikan".
+  julfestAnmalan?: boolean;
 }
 
 const ADVENT_ALT =
@@ -67,7 +69,19 @@ const adventsspelKnapp = {
   boxShadow: "0 4px 14px oklch(30% 0.1 265 / 0.3)",
 } as const;
 
-export default function Hero({ showPrayerCta, showAdvent = false, adventsspel = null }: HeroProps) {
+// Anmälan till Jul & Luciafesten 13 december (visas till och med 10 december).
+const JULFEST_ANMALAN_URL = "https://forms.gle/Uujvoiz9nzQFkL9YA";
+const julfestKnapp = {
+  display: "inline-block",
+  border: "1px solid",
+  borderRadius: 100,
+  padding: "12px 24px",
+  fontWeight: 600,
+  letterSpacing: "0.08em",
+  textTransform: "uppercase",
+} as const;
+
+export default function Hero({ showPrayerCta, showAdvent = false, adventsspel = null, julfestAnmalan = false }: HeroProps) {
   return (
     <>
       {/* HERO (desktop/tablet) */}
@@ -148,6 +162,11 @@ export default function Hero({ showPrayerCta, showAdvent = false, adventsspel = 
                 </a>
               )}
             </div>
+            {julfestAnmalan ? (
+              <a href={JULFEST_ANMALAN_URL} target="_blank" rel="noopener noreferrer" id="julfest-anmalan-desktop" style={{ ...julfestKnapp, marginTop: 32, borderColor: "oklch(50% 0.06 145)", color: "oklch(50% 0.06 145)", fontSize: 13 }}>
+                Anmälan till julfesten 13 dec →
+              </a>
+            ) : (
             <div
               style={{
                 marginTop: 32,
@@ -189,6 +208,7 @@ export default function Hero({ showPrayerCta, showAdvent = false, adventsspel = 
                 <ApplePodcastsIcon />
               </a>
             </div>
+            )}
           </div>
         )}
       </section>
@@ -356,6 +376,11 @@ export default function Hero({ showPrayerCta, showAdvent = false, adventsspel = 
                   Centrumkyrkan ber
                 </a>
               )}
+              {julfestAnmalan ? (
+                <a href={JULFEST_ANMALAN_URL} target="_blank" rel="noopener noreferrer" id="julfest-anmalan-mobil" style={{ ...julfestKnapp, padding: "15px 22px", borderColor: "oklch(98.5% 0.006 90)", color: "oklch(98.5% 0.006 90)", fontSize: 12 }}>
+                  Anmälan till julfesten 13 dec →
+                </a>
+              ) : (
               <div
                 style={{
                   background: "transparent",
@@ -398,6 +423,7 @@ export default function Hero({ showPrayerCta, showAdvent = false, adventsspel = 
                   <ApplePodcastsIcon size={18} />
                 </a>
               </div>
+              )}
             </div>
           </div>
         )}

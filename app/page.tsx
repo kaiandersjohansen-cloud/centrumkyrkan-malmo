@@ -15,7 +15,7 @@ import MissionSection from "@/components/MissionSection";
 import KontaktSection from "@/components/KontaktSection";
 import MediaSection from "@/components/MediaSection";
 import Footer from "@/components/Footer";
-import { ADVENTSSPEL_PUFF_EXPIRES, ADVENTSSPEL_START, ADVENT_HERO_EXPIRES, PRAYER_RELAY_EXPIRES, isExpired } from "@/lib/dates";
+import { ADVENTSSPEL_PUFF_EXPIRES, ADVENTSSPEL_START, ADVENT_HERO_EXPIRES, JULFEST_ANMALAN_EXPIRES, PRAYER_RELAY_EXPIRES, isExpired } from "@/lib/dates";
 
 // Bygg om startsidan var femte minut så att datumstyrda kort och banners
 // visas och försvinner i tid, utan att någon behöver göra en ny publicering.
@@ -26,12 +26,14 @@ export default function Home() {
   const showAdvent = !isExpired(ADVENT_HERO_EXPIRES);
   const adventsspel = isExpired(ADVENTSSPEL_PUFF_EXPIRES) ? null : { startad: isExpired(ADVENTSSPEL_START) };
 
+  const julfestAnmalan = !isExpired(JULFEST_ANMALAN_EXPIRES);
+
   return (
     <>
       <Header />
       <InfoBanner />
       <main id="main-content" style={{ scrollMarginTop: 88 }}>
-        <Hero showPrayerCta={showPrayerCampaign} showAdvent={showAdvent} adventsspel={adventsspel} />
+        <Hero showPrayerCta={showPrayerCampaign} showAdvent={showAdvent} adventsspel={adventsspel} julfestAnmalan={julfestAnmalan} />
         {showPrayerCampaign && <BonuppmaningSection />}
         <GudstjanstSection />
         <AktuelltSection />
