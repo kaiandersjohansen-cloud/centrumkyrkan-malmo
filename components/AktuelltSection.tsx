@@ -24,6 +24,15 @@ const SKRIFTEN_DATES = [
 
 const CARDS: Card[] = [
   {
+    key: "digitala-verktyg",
+    image: "/images/digitala-verktyg-card.jpg",
+    alt: "Församlingens digitala verktyg: Bordssamtal, Memorera bibelord, Samtalskort för barnfamiljer och Bordsbön",
+    title: "Har du upptäckt våra digitala verktyg?",
+    description:
+      "Frågor för bättre samtal runt bordet, bibelord att memorera som kort du kan vända, en bordsbön att be tillsammans hemma och samtalskort för hela familjen vid matbordet. Allt är gratis och fungerar direkt i mobilen – för dig, din familj eller hemgruppen.",
+    cta: { label: "Upptäck verktygen", href: "#verktyg" },
+  },
+  {
     key: "adventsspel-snart",
     image: "/images/adventsspel-card.jpg",
     alt: "Adventsspelet Följ Jesus: lärjungen följer Jesus genom natten mot stjärnan",
@@ -60,15 +69,6 @@ const CARDS: Card[] = [
     description: "Fira in det nya året på UNITE! En festival för unga på fem orter i Sverige – och UNITE Syd hålls här i Malmö! Årets tema är ”Your Kingdom Come” – Låt ditt rike komma. Häng med och bjud gärna med en kompis!",
     cta: { label: "Läs mer och anmäl dig", href: "https://theunitefestival.com/syd/", external: true },
     expires: new Date("2027-01-02T00:00:00+01:00"),
-  },
-  {
-    key: "digitala-verktyg",
-    image: "/images/digitala-verktyg-card.jpg",
-    alt: "Församlingens digitala verktyg: Bordssamtal, Memorera bibelord, Samtalskort för barnfamiljer och Bordsbön",
-    title: "Har du upptäckt våra digitala verktyg?",
-    description:
-      "Frågor för bättre samtal runt bordet, bibelord att memorera som kort du kan vända, en bordsbön att be tillsammans hemma och samtalskort för hela familjen vid matbordet. Allt är gratis och fungerar direkt i mobilen – för dig, din familj eller hemgruppen.",
-    cta: { label: "Upptäck verktygen", href: "#verktyg" },
   },
   {
     key: "advent",
