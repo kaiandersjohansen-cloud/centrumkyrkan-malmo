@@ -62,6 +62,15 @@ const CARDS: Card[] = [
     expires: new Date("2027-01-02T00:00:00+01:00"),
   },
   {
+    key: "digitala-verktyg",
+    image: "/images/digitala-verktyg-card.jpg",
+    alt: "Församlingens digitala verktyg: Bordssamtal, Memorera bibelord och Vår bordsbön",
+    title: "Har du upptäckt våra digitala verktyg?",
+    description:
+      "Frågor för bättre samtal runt bordet, bibelord att memorera som kort du kan vända och en bordsbön att be tillsammans hemma. Allt är gratis och fungerar direkt i mobilen – för dig, din familj eller hemgruppen.",
+    cta: { label: "Upptäck verktygen", href: "#verktyg" },
+  },
+  {
     key: "advent",
     image: "/images/adventsgudstjanst-card.jpg",
     alt: "Adventsgudstjänst söndag 29 november kl 15.30 i Centrumkyrkan Malmö",
