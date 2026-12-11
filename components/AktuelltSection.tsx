@@ -33,6 +33,15 @@ const CARDS: Card[] = [
     cta: { label: "Upptäck verktygen", href: "#verktyg" },
   },
   {
+    key: "unite-syd",
+    image: "/images/unite-syd-card.jpg",
+    alt: "UNITE – Your Kingdom Come, 29 december–1 januari. Ungdomar tillsammans på festivalen.",
+    title: "UNITE Syd – nyårsfestival i Malmö",
+    description: "Fira in det nya året på UNITE! En festival för unga på fem orter i Sverige – och UNITE Syd hålls här i Malmö! Årets tema är ”Your Kingdom Come” – Låt ditt rike komma. Häng med och bjud gärna med en kompis!",
+    cta: { label: "Läs mer och anmäl dig", href: "https://theunitefestival.com/syd/", external: true },
+    expires: new Date("2027-01-02T00:00:00+01:00"),
+  },
+  {
     key: "adventsspel-snart",
     image: "/images/adventsspel-card.jpg",
     alt: "Adventsspelet Följ Jesus: lärjungen följer Jesus genom natten mot stjärnan",
@@ -60,15 +69,6 @@ const CARDS: Card[] = [
     cta: { label: "Anmäl dig här", href: "https://forms.gle/Uujvoiz9nzQFkL9YA", external: true },
     expires: new Date("2026-12-14T00:00:00+01:00"),
     hidden: true,
-  },
-  {
-    key: "unite-syd",
-    image: "/images/unite-syd-card.jpg",
-    alt: "UNITE – Your Kingdom Come, 29 december–1 januari. Ungdomar tillsammans på festivalen.",
-    title: "UNITE Syd – nyårsfestival i Malmö",
-    description: "Fira in det nya året på UNITE! En festival för unga på fem orter i Sverige – och UNITE Syd hålls här i Malmö! Årets tema är ”Your Kingdom Come” – Låt ditt rike komma. Häng med och bjud gärna med en kompis!",
-    cta: { label: "Läs mer och anmäl dig", href: "https://theunitefestival.com/syd/", external: true },
-    expires: new Date("2027-01-02T00:00:00+01:00"),
   },
   {
     key: "advent",
