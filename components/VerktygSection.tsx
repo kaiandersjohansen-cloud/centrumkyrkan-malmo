@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { isExpired } from "@/lib/dates";
 
-const TOOLS: { href: string; title: string; text: string; ink: string; soft: string; line: string; starts?: Date }[] = [
+const TOOLS: { href: string; title: string; text: string; ink: string; soft: string; line: string; starts?: Date; external?: boolean }[] = [
   {
     href: "/bibelvers",
     title: "Memorera bibelord",
@@ -36,13 +36,25 @@ const TOOLS: { href: string; title: string; text: string; ink: string; soft: str
     soft: "oklch(94% 0.03 230)",
     line: "oklch(87% 0.045 230)",
   },
+  {
+    href: "https://docs.google.com/document/d/1GDmtuoY-sA_PsGTUcHGAL7sKHLX6inL-P1z7IlEvHK8/edit?usp=share_link",
+    title: "Upptäckande bibelsamtal",
+    text: "Ett enkelt sätt att läsa och samtala om Bibeln tillsammans i hemgruppen.",
+    ink: "oklch(46% 0.09 310)",
+    soft: "oklch(94% 0.03 310)",
+    line: "oklch(87% 0.045 310)",
+    external: true,
+  },
 ];
 
 const CSS = `
 .verktyg-grid { display: grid; grid-template-columns: repeat(var(--verktyg-cols), 1fr); gap: 20px; }
 .verktyg-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
 .verktyg-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px oklch(30% 0.02 50 / 0.08); }
-@media (max-width: 980px) { .verktyg-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 980px) {
+  .verktyg-grid { grid-template-columns: repeat(2, 1fr); }
+  .verktyg-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
 @media (max-width: 480px) {
   .verktyg-grid { gap: 12px; }
   .verktyg-card { padding: 18px 16px !important; }
@@ -71,6 +83,7 @@ export default function VerktygSection() {
             <a
               key={tool.href}
               href={tool.href}
+              {...(tool.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
               className="verktyg-card"
               style={{
                 display: "flex",
