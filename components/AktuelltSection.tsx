@@ -64,10 +64,10 @@ const CARDS: Card[] = [
   {
     key: "digitala-verktyg",
     image: "/images/digitala-verktyg-card.jpg",
-    alt: "Församlingens digitala verktyg: Bordssamtal, Memorera bibelord och Vår bordsbön",
+    alt: "Församlingens digitala verktyg: Bordssamtal, Memorera bibelord, Samtalskort för barnfamiljer och Bordsbön",
     title: "Har du upptäckt våra digitala verktyg?",
     description:
-      "Frågor för bättre samtal runt bordet, bibelord att memorera som kort du kan vända och en bordsbön att be tillsammans hemma. Allt är gratis och fungerar direkt i mobilen – för dig, din familj eller hemgruppen.",
+      "Frågor för bättre samtal runt bordet, bibelord att memorera som kort du kan vända, en bordsbön att be tillsammans hemma och samtalskort för hela familjen vid matbordet. Allt är gratis och fungerar direkt i mobilen – för dig, din familj eller hemgruppen.",
     cta: { label: "Upptäck verktygen", href: "#verktyg" },
   },
   {
