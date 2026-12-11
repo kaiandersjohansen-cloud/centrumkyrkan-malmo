@@ -87,6 +87,7 @@ const CARDS: Card[] = [
     cta: { label: "Testa här", href: "/bibelvers" },
     // Visas från söndag 25 oktober, samma dag som predikan "Memorera & bevara".
     starts: new Date("2026-10-25T00:00:00+02:00"),
+    hidden: true, // Ersatt av kortet "Har du upptäckt våra digitala verktyg?". Ta bort raden för att visa kortet igen.
   },
   {
     key: "skriften",
