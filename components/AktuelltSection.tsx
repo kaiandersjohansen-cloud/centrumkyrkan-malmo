@@ -50,6 +50,7 @@ const CARDS: Card[] = [
     description: "Välkommen till en härlig eftermiddag för hela familjen! Vi firar jul och lucia tillsammans med luciasång, julfika och gemenskap. Plats: Mariaskolan, Stensjögatan 2. Bjud gärna med vänner och grannar!",
     cta: { label: "Anmäl dig här", href: "https://forms.gle/Uujvoiz9nzQFkL9YA", external: true },
     expires: new Date("2026-12-14T00:00:00+01:00"),
+    hidden: true,
   },
   {
     key: "unite-syd",
