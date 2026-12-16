@@ -47,7 +47,7 @@ const CARDS: Card[] = [
         </span>
       </>
     ),
-    cta: { label: "Lyssna på adventspredikan", href: "https://open.spotify.com/show/0eoXIm6SvC0ESOcMxQ4x7y?si=955d03a244e54df6", external: true },
+    cta: { label: "Lyssna på adventspredikan", href: "https://open.spotify.com/episode/7CPshAPOG56OtUwdkHwPRh?si=MHR71h_zSNGSxXgGREcwYg", external: true },
     // Visas tills gudstjänsterna börjar igen söndag 10 januari.
     expires: new Date("2027-01-10T00:00:00+01:00"),
   },
