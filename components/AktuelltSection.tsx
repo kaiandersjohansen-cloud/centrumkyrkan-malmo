@@ -33,8 +33,21 @@ const CARDS: Card[] = [
         Tack för advent, julfest och gemenskap i december. Nu tar vi uppehåll till söndag 10 januari kl. 15.30 i Betaniakyrkan.
         <span style={{ display: "block", marginTop: 12 }}>God jul och gott nytt år!</span>
         <span style={{ display: "block", marginTop: 12, fontStyle: "italic" }}>”Det folk som vandrar i mörkret ska se ett stort ljus.” (Jes 9:2)</span>
+        <span style={{ display: "block", marginTop: 12 }}>
+          Lyssna på adventspredikan på Spotify eller i{" "}
+          <a
+            href="https://podcasts.apple.com/us/podcast/centrumkyrkan-malm%C3%B6/id1620946879"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: "oklch(42% 0.06 145)", textDecoration: "underline", textUnderlineOffset: 3 }}
+          >
+            Apple Podcasts
+          </a>
+          .
+        </span>
       </>
     ),
+    cta: { label: "Lyssna på adventspredikan", href: "https://open.spotify.com/show/0eoXIm6SvC0ESOcMxQ4x7y?si=955d03a244e54df6", external: true },
     // Visas tills gudstjänsterna börjar igen söndag 10 januari.
     expires: new Date("2027-01-10T00:00:00+01:00"),
   },
