@@ -24,6 +24,21 @@ const SKRIFTEN_DATES = [
 
 const CARDS: Card[] = [
   {
+    key: "god-jul",
+    image: "/images/god-jul-card.jpg",
+    alt: "Jul- och luciafest med församlingen: långbord med röda dukar, levande ljus och fika",
+    title: "God jul och tack för december!",
+    description: (
+      <>
+        Tack för advent, julfest och gemenskap i december. Nu tar vi uppehåll till söndag 10 januari kl. 15.30 i Betaniakyrkan.
+        <span style={{ display: "block", marginTop: 12 }}>God jul och gott nytt år!</span>
+        <span style={{ display: "block", marginTop: 12, fontStyle: "italic" }}>”Det folk som vandrar i mörkret ska se ett stort ljus.” (Jes 9:2)</span>
+      </>
+    ),
+    // Visas tills gudstjänsterna börjar igen söndag 10 januari.
+    expires: new Date("2027-01-10T00:00:00+01:00"),
+  },
+  {
     key: "digitala-verktyg",
     image: "/images/digitala-verktyg-card.jpg",
     alt: "Församlingens digitala verktyg: Bordssamtal, Memorera bibelord, Samtalskort för barnfamiljer och Bordsbön",
