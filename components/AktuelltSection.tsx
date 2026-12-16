@@ -36,7 +36,7 @@ const CARDS: Card[] = [
         <span style={{ display: "block", marginTop: 12 }}>
           Lyssna på adventspredikan på Spotify eller i{" "}
           <a
-            href="https://podcasts.apple.com/us/podcast/centrumkyrkan-malm%C3%B6/id1620946879"
+            href="https://podcasts.apple.com/se/podcast/centrumkyrkan-malm%C3%B6/id1620946879?i=1000804810087"
             target="_blank"
             rel="noopener noreferrer"
             style={{ color: "oklch(42% 0.06 145)", textDecoration: "underline", textUnderlineOffset: 3 }}
