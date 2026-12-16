@@ -33,6 +33,30 @@ const CARDS: Card[] = [
     cta: { label: "Upptäck verktygen", href: "#verktyg" },
   },
   {
+    key: "fralst-fylld-formad",
+    image: "/images/fralst-fylld-formad-card.jpg",
+    alt: "Ny predikoserie: Frälst, fylld, formad – en resa genom Efesierbrevet. Start söndag 10 januari kl 15.30",
+    title: "Ny predikoserie: Frälst, fylld, formad",
+    description: (
+      <>
+        Från söndag 10 januari går vi tillsammans igenom Efesierbrevet och upptäcker vad det innebär att vara frälst, fylld och formad av Gud. Söndagar kl 15:30 på Föreningsgatan 32.
+        <span style={{ display: "block", marginTop: 12 }}>
+          {[
+            { date: "Sön 10 jan", title: "Fantastisk frälsning" },
+            { date: "Sön 17 jan", title: "Fatta frälsningen" },
+            { date: "Sön 31 jan", title: "Från främling till familj" },
+            { date: "Sön 7 feb", title: "Fylld av Guds fullhet" },
+          ].map((d) => (
+            <span key={d.date} style={{ display: "block", marginTop: 4 }}>
+              <strong style={{ fontWeight: 600, color: "oklch(30% 0.015 50)" }}>{d.date}</strong> – {d.title}
+            </span>
+          ))}
+        </span>
+      </>
+    ),
+    expires: new Date("2027-02-08T00:00:00+01:00"),
+  },
+  {
     key: "unite-syd",
     image: "/images/unite-syd-card.jpg",
     alt: "UNITE – Your Kingdom Come, 29 december–1 januari. Ungdomar tillsammans på festivalen.",
